@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="csrf" content="{{ csrf }}">
+<title>{% if title %}{{ title }} | {% endif %}RenkeiNavi</title>
+<link rel="stylesheet" href="/static/css/app.css?v={{ VERSION }}">
+<link rel="icon" href="/static/favicon.svg" type="image/svg+xml">
+{% block head %}{% endblock %}
+</head>
+<body>
+{% if user %}
+<div class="wrap">
+  <aside class="side">
+    <div class="brand"><b>RenkeiNavi</b><small>{{ hospital_name }}<br>{{ unit_name }}</small></div>
+    <nav>
+      {% macro nav(href, label, badge=None) %}
+        <a href="{{ href }}" class="{{ 'on' if (path == href or (href != '/' and path.startswith(href + '/')) or (href != '/' and path == href)) else '' }}">{{ label }}{% if badge %}<span class="badge b-bad">{{ badge }}</span>{% endif %}</a>
+      {% endmacro %}
+      {{ nav('/', 'ダッシュボード') }}
+      {% if cap('referral.view') %}
+        <div class="sec">日々の業務</div>
+        {{ nav('/referrals', '紹介（前方連携）') }}
+        {{ nav('/replies', '返書管理') }}
+        {{ nav('/reverses', '逆紹介（後方連携）') }}
+        {{ nav('/discharge', '退院前連絡') }}
+      {% endif %}
+      {% if cap('reply.own') %}
+        <div class="sec">医師</div>
+        {{ nav('/my/replies', 'わたしの返書') }}
+      {% endif %}
+      {% if cap('facility.view') %}
+        <div class="sec">連携先</div>
+        {{ nav('/facilities', '連携先台帳') }}
+        {{ nav('/contacts', '訪問・面談記録') }}
+      {% endif %}
+      {% if cap('facility.edit') %}
+        {{ nav('/support', '連携会・案内送付') }}
+      {% endif %}
+      {% if cap('stats.view') %}
+        <div class="sec">集計</div>
+        {{ nav('/stats', '紹介率・月次集計') }}
+        {{ nav('/analysis', '分析・ランキング') }}
+        {{ nav('/relations', '新規・途絶の連携先') }}
+        {{ nav('/reports/annual', '年報・委員会報告') }}
+      {% endif %}
+      {% if cap('csv.import') or cap('csv.export') or cap('admin') %}
+        <div class="sec">管理</div>
+        {% if cap('csv.import') or cap('csv.export') %}{{ nav('/csv', 'CSV取込・出力') }}{% endif %}
+        {% if cap('admin') %}
+          {{ nav('/masters', 'マスタ・集計定義') }}
+          {{ nav('/admin/users', 'ユーザー') }}
+          {{ nav('/admin/settings', '病院設定') }}
+          {{ nav('/admin/audit', '監査ログ') }}
+          {{ nav('/admin/backup', 'バックアップ') }}
+        {% endif %}
+      {% endif %}
+    </nav>
+  </aside>
+  <div class="main">
+    {% if demo %}<div class="demo-bar">デモモードで動作中です。実在の患者情報は入力しないでください。</div>{% endif %}
+    <header class="top">
+      <button class="btn sm menu-btn" data-toggle-nav aria-label="メニュー">☰</button>
+      <div class="grow"></div>
+      <a href="/notifications" class="btn sm">通知{% if unread %} <span class="badge b-bad">{{ unread }}</span>{% endif %}</a>
+      <a href="/account/password" class="muted hide-sp" title="パスワード変更">{{ user.display_name }}（{{ role_label(user.role) }}）</a>
+      <form method="post" action="/logout" style="margin:0"><button class="btn sm">ログアウト</button></form>
+    </header>
+    <main class="content">
+      {% if flash %}<div class="flash {{ flash.kind }}">{{ flash.msg }}</div>{% endif %}
+      {% block content %}{% endblock %}
+    </main>
+  </div>
+</div>
+{% else %}
+  {% block bare %}{% endblock %}
+{% endif %}
+<script src="/static/js/app.js?v={{ VERSION }}"></script>
+{% block scripts %}{% endblock %}
+<footer class="muted" style="text-align:center;padding:1em">
+  <a href="{{ source_url }}" rel="noreferrer">RenkeiNavi ソースコード（AGPL-3.0-or-later）</a>
+</footer>
+</body>
+</html>

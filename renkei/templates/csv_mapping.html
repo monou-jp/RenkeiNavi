@@ -1,0 +1,51 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>CSV取込：列の対応づけ</h1>
+<p>{{ targets[meta.target] }} ／ {{ meta.filename }}（{{ meta.encoding }}・{{ total }}行）{% if mp %} ／ マッピング「{{ mp.name }}」{% endif %}</p>
+<form method="post">
+<div class="grid g2">
+<div class="card">
+  <h3>項目 ← CSVの列</h3>
+  <table>
+  {% for k, label, typ, req in flds %}
+  <tr><td>{{ label }}{% if req %} <span class="badge b-bad">必須</span>{% endif %}<br><small class="muted">{{ k }}</small></td>
+  <td><select name="map_{{ k }}"><option value="">（取り込まない）</option>{% for h in header %}<option value="{{ h }}" {{ 'selected' if mapping.get(k) == h }}>{{ h }}</option>{% endfor %}</select></td></tr>
+  {% endfor %}
+  </table>
+</div>
+<div>
+  <div class="card stack">
+    <h3>取込オプション</h3>
+    <div class="row"><label class="l">日付の形式（空欄なら自動判定）</label><input type="text" name="date_format" value="{{ date_fmt }}" placeholder="%Y/%m/%d　%Y%m%d　など"></div>
+    <div class="row"><label class="l">重複判定キー（項目キーをカンマ区切り）</label><input type="text" name="key_columns" value="{{ key_columns }}" placeholder="patient_no,received_date"></div>
+    <div class="row"><label class="l">値の置き換え（JSON）</label><textarea name="value_map" rows="3" placeholder='{"is_first_visit": {"初診": "1", "再診": "0"}, "department": {"内": "内科"}}'>{{ value_map }}</textarea>
+    <small class="muted">電子カルテの略称を本システムの名称に読み替える場合などに使います。</small></div>
+    <div class="row"><label class="l">この対応づけを保存（名前）</label><input type="text" name="save_name" placeholder="例：電子カルテ 紹介患者一覧"></div>
+    {% if mp %}<label class="check"><input type="checkbox" name="overwrite" value="1">「{{ mp.name }}」を上書き</label>{% endif %}
+    <div class="actions" style="margin-top:10px">
+      <button class="btn" name="action" value="preview">プレビューを更新</button>
+    </div>
+  </div>
+  <div class="card">
+    <h3>CSVの先頭行</h3>
+    <div class="tbl-wrap"><table><tr>{% for h in header %}<th>{{ h }}</th>{% endfor %}</tr>
+    {% for r in sample %}<tr>{% for c in r %}<td><small>{{ c }}</small></td>{% endfor %}</tr>{% endfor %}</table></div>
+  </div>
+</div>
+</div>
+<div class="card">
+  <h3>プレビュー（先頭20行）</h3>
+  {% if n_errors %}<div class="flash err">エラーのある行：{{ n_errors }}行</div>
+  <ul style="font-size:.85rem">{% for n, e in errors %}<li>{{ n }}行目：{{ e|join('、') }}</li>{% endfor %}</ul>{% endif %}
+  <div class="tbl-wrap"><table>
+    <tr><th>行</th>{% for k, label, typ, req in flds if mapping.get(k) %}<th>{{ label }}</th>{% endfor %}<th></th></tr>
+    {% for n, d, e in preview %}<tr class="{{ 'row-bad' if e }}"><td>{{ n }}</td>{% for k, label, typ, req in flds if mapping.get(k) %}<td><small>{{ d.get(k)|d if typ == 'date' else d.get(k) }}</small></td>{% endfor %}<td><small>{{ e|join('、') }}</small></td></tr>{% endfor %}
+  </table></div>
+  <div class="actions" style="margin-top:12px">
+    <label class="check"><input type="checkbox" name="skip_errors" value="1">エラー行を飛ばして取り込む</label>
+    <button class="btn primary" name="action" value="commit" onclick="return confirm('{{ total }}行を取り込みます。よろしいですか？')">この内容で取り込む</button>
+    <a class="btn" href="/csv">やめる</a>
+  </div>
+</div>
+</form>
+{% endblock %}

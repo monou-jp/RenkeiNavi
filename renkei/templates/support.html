@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>連携会・案内送付</h1>
+<div class="grid g2">
+<div class="card">
+  <h3>連携会・研修会</h3>
+  <table class="resp"><thead><tr><th>日付</th><th>名称</th><th>会場</th></tr></thead>
+  {% for e in events %}<tr><td data-l="日付">{{ e.date|d }}</td><td data-l="名称"><a href="/support/events/{{ e.id }}">{{ e.name }}</a></td><td data-l="会場">{{ e.venue }}</td></tr>
+  {% else %}<tr><td colspan="3" class="muted">まだありません</td></tr>{% endfor %}</table>
+  <form method="post" action="/support/events" class="stack" style="margin-top:12px">
+    <div class="fgrid">
+      <div class="wide"><label class="l">名称</label><input type="text" name="name" placeholder="例：第12回 地域医療連携の会" required></div>
+      <div><label class="l">日付</label><input type="date" name="date"></div>
+      <div><label class="l">会場</label><input type="text" name="venue"></div>
+    </div>
+    <div class="actions" style="margin-top:8px"><button class="btn primary">作成して送付先を選ぶ</button></div>
+  </form>
+</div>
+<div class="card">
+  <h3>条件を指定して宛名ラベル・送付先リストを出す</h3>
+  <p class="muted" style="font-size:.85rem">連携会に紐づけない一斉送付（広報誌・外来担当表の送付など）に使います。案内送付「送らない」の連携先と閉院等は除外されます。</p>
+  <form method="get" action="/support/labels" target="_blank" class="stack">
+    <div class="row"><label class="l">種別（複数可・未選択はすべて）</label>
+      {% for k in kinds %}<label class="check"><input type="checkbox" name="kinds" value="{{ k }}">{{ k }}</label>{% endfor %}</div>
+    <div class="fgrid">
+      <div><label class="l">地域</label><select name="area"><option value="">すべて</option>{% for a in areas %}<option>{{ a }}</option>{% endfor %}</select></div>
+      <div><label class="l">敬称</label><select name="honor"><option>先生</option><option>様</option><option>御中</option></select></div>
+      <div><label class="l">最初の空き面数</label><input type="number" name="skip" value="0" min="0" max="11"></div>
+    </div>
+    <label class="check"><input type="checkbox" name="registered" value="1">連携登録のみ</label>
+    <div class="actions" style="margin-top:8px"><button class="btn primary">宛名ラベル（A4 12面）</button>
+    <button class="btn" formaction="/support/list">送付先リスト</button>
+    {% if cap('csv.export') %}<button class="btn" formaction="/csv/export/addresses">住所録CSV</button>{% endif %}</div>
+  </form>
+</div>
+</div>
+<div class="card"><h3>FAX送付状</h3><p class="muted">連携先の詳細画面、または紹介・逆紹介の詳細画面にある「FAX送付状」から作成できます。病院名・部署・FAX番号は「病院設定」の値が差出人に入ります。</p></div>
+{% endblock %}

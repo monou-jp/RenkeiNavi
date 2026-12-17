@@ -1,0 +1,36 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="head no-print"><h1>新規・途絶の連携先</h1><div class="actions"><a class="btn" href="/relations?{{ path_qs }}&print=1" target="_blank">訪問先リストを印刷</a></div></div>
+{% if printing %}<h2>訪問先候補リスト　{{ today|d }}　{{ hospital_name }} {{ unit_name }}</h2>{% endif %}
+<form class="toolbar card no-print" method="get">
+  <div class="f"><label>途絶とみなす期間（か月）</label><input type="number" name="months" value="{{ months }}" min="1"></div>
+  <div class="f"><label>それ以前12か月の紹介件数が</label><input type="number" name="min" value="{{ min_count }}" min="1"></div>
+  <div class="f"><label>新規とみなす期間（か月）</label><input type="number" name="new_months" value="{{ new_m }}" min="1"></div>
+  <div class="f"><label>&nbsp;</label><button class="btn">再抽出</button></div>
+</form>
+<div class="card">
+<h3>紹介が途絶えた連携先（直近{{ months }}か月 紹介なし・それ以前12か月に{{ min_count }}件以上）</h3>
+<div class="tbl-wrap"><table class="resp">
+<thead><tr><th>連携先</th><th>地域</th><th class="num">以前の紹介</th><th>最終紹介</th><th>最終訪問・面談</th><th>電話</th></tr></thead>
+{% for d in dormant %}
+<tr><td data-l="連携先"><a href="/facilities/{{ d.facility.id }}">{{ d.facility.name }}</a>{% if d.facility.is_registered %} <span class="badge b-brand">登録</span>{% endif %}<br><small class="muted">{{ d.facility.representative }}</small></td>
+<td data-l="地域">{{ d.facility.area }}</td><td data-l="以前の紹介" class="num">{{ d.prev_count }}</td>
+<td data-l="最終紹介" class="nowrap">{{ d.last|d }}<br><small class="muted">{{ d.days }}日前</small></td>
+<td data-l="最終訪問">{% if d.last_contact %}{{ d.last_contact.date|d }} {{ d.last_contact.kind }}{% else %}<span class="badge b-warn">記録なし</span>{% endif %}</td>
+<td data-l="電話" class="nowrap">{{ d.facility.phone }}</td></tr>
+{% else %}<tr><td colspan="6" class="muted">該当なし</td></tr>{% endfor %}
+</table></div>
+<p class="muted" style="font-size:.82rem">医師交代・閉院などの事情がないか、連携先の「変更履歴」も確認してください。閉院・承継済の連携先は除外しています。</p>
+</div>
+<div class="card">
+<h3>新規の紹介元（直近{{ new_m }}か月に初めて紹介があった連携先）</h3>
+<div class="tbl-wrap"><table class="resp"><thead><tr><th>連携先</th><th>種別</th><th>地域</th><th>初回紹介</th><th class="num">件数</th></tr></thead>
+{% for n in news %}<tr><td data-l="連携先"><a href="/facilities/{{ n.facility.id }}">{{ n.facility.name }}</a></td><td data-l="種別">{{ n.facility.kind }}</td><td data-l="地域">{{ n.facility.area }}</td><td data-l="初回">{{ n.first|d }}</td><td data-l="件数" class="num">{{ n.count }}</td></tr>
+{% else %}<tr><td colspan="5" class="muted">該当なし</td></tr>{% endfor %}
+</table></div>
+</div>
+<div class="card">
+<h3>連携登録しているが直近12か月 紹介がない連携先</h3>
+{% for f in silent %}<span class="badge" style="margin:2px"><a href="/facilities/{{ f.id }}">{{ f.name }}</a></span>{% else %}<p class="muted">該当なし</p>{% endfor %}
+</div>
+{% endblock %}

@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+{% from "_macros.html" import select %}
+{% block content %}
+<div class="head"><h1>逆紹介の詳細</h1>
+<div class="actions">{% if cap('referral.edit') %}<a class="btn" href="/reverses/{{ v.id }}/edit">編集</a>{% endif %}
+{% if v.facility and cap('facility.edit') %}<a class="btn" href="/support/fax/{{ v.facility_id }}">FAX送付状</a>{% endif %}</div></div>
+<div class="grid g2">
+<div class="card"><dl class="kv">
+  <dt>逆紹介日</dt><dd>{{ v.date|dw }}</dd>
+  <dt>逆紹介先</dt><dd>{% if v.facility %}<a href="/facilities/{{ v.facility_id }}">{{ v.facility.name }}</a>{% else %}（未登録）{% endif %} {{ v.facility_doctor }}</dd>
+  <dt>患者</dt><dd>{{ pdisp(v.patient) }}</dd>
+  <dt>診療科・医師</dt><dd>{{ v.department.name if v.department else '—' }} ／ {{ v.physician.name if v.physician else '—' }}</dd>
+  <dt>理由</dt><dd>{{ (v.reason) if cap('patient.view') else '—' }}</dd>
+  {% if v.origin_referral_id %}<dt>元の紹介</dt><dd><a href="/referrals/{{ v.origin_referral_id }}">{{ v.origin_referral.received_date|d }} 受付の紹介</a></dd>{% endif %}
+  <dt>紹介状</dt><dd>{% if v.letter_sent_date %}{{ v.letter_sent_date|d }} {{ v.letter_method }}{% else %}<span class="badge b-warn">未送付</span>{% endif %}</dd>
+  <dt>受診報告</dt><dd>{{ v.report_label }} {{ v.report_received_date|d }}</dd>
+  <dt>メモ</dt><dd style="white-space:pre-wrap">{{ (v.note) if cap('patient.view') else '—' }}</dd>
+  <dt>登録</dt><dd><small class="muted">{{ v.created_at|dt }} {{ v.created_by }}</small></dd>
+</dl></div>
+{% if cap('referral.edit') %}
+<div class="card">
+  <h3>記録する</h3>
+  {% if not v.letter_sent_date %}
+  <form method="post" action="/reverses/{{ v.id }}/quick" class="actions" style="margin-bottom:10px">
+    <input type="hidden" name="action" value="letter"><input type="date" name="date" value="{{ today.isoformat() }}" style="width:auto">
+    {{ select('method', methods, 'FAX', blank=False) }}<button class="btn primary sm">紹介状を送付した</button></form>
+  {% endif %}
+  {% if v.report_status == 'waiting' %}
+  <form method="post" action="/reverses/{{ v.id }}/quick" class="actions" style="margin-bottom:10px">
+    <input type="hidden" name="action" value="report"><input type="date" name="date" value="{{ today.isoformat() }}" style="width:auto">
+    <button class="btn primary sm">受診報告を受領した</button></form>
+  <form method="post" action="/reverses/{{ v.id }}/quick"><input type="hidden" name="action" value="not_needed"><button class="btn sm">受診報告は不要</button></form>
+  {% endif %}
+  <form method="post" action="/reverses/{{ v.id }}/delete" data-confirm="この逆紹介を削除しますか？" style="margin-top:20px"><button class="btn sm danger">削除</button></form>
+</div>
+{% endif %}
+</div>
+{% endblock %}

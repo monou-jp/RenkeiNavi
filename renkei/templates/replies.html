@@ -1,0 +1,65 @@
+{% extends "base.html" %}
+{% from "_macros.html" import pager, select, reply_badge %}
+{% block content %}
+<div class="head"><h1>返書管理</h1>
+<div class="actions">
+  <a class="btn" href="/replies/print?{{ path_qs }}" target="_blank">督促一覧を印刷</a>
+  <a class="btn" href="/replies/sentbook">返書送付簿</a>
+</div></div>
+<div class="tabs">
+  {% for key, label in [('overdue','期限超過'),('soon','期限間近'),('pending','未作成'),('written','作成済・未送付'),('open','未完了すべて'),('sent','送付済'),('all','すべて')] %}
+  <a href="/replies?f={{ key }}" class="{{ 'on' if f == key }}">{{ label }}</a>
+  {% endfor %}
+</div>
+<div class="grid g-side">
+<div>
+<form class="toolbar card" method="get">
+  <input type="hidden" name="f" value="{{ f }}">
+  <div class="f"><label>担当医</label><select name="physician"><option value="">すべて</option><option value="none" {{ 'selected' if q.physician == 'none' }}>（未設定）</option>{% for ph in phys %}<option value="{{ ph.id }}" {{ 'selected' if q.physician == ph.id|string }}>{{ ph.label }}</option>{% endfor %}</select></div>
+  <div class="f"><label>診療科</label><select name="dept"><option value="">すべて</option>{% for d in depts %}<option value="{{ d.id }}" {{ 'selected' if q.dept == d.id|string }}>{{ d.name }}</option>{% endfor %}</select></div>
+  <div class="f"><label>段階</label><select name="stage"><option value="">すべて</option>{% for s in stages %}<option value="{{ s.id }}" {{ 'selected' if q.stage == s.id|string }}>{{ s.name }}</option>{% endfor %}</select></div>
+  <div class="f"><label>&nbsp;</label><button class="btn">絞り込み</button></div>
+</form>
+<form method="post" action="/replies/bulk" class="card">
+  <input type="hidden" name="back" value="/replies?{{ path_qs }}">
+  {% if cap('reply.manage') %}
+  <div class="toolbar">
+    <div class="f"><label>選択した返書を</label>
+      <select name="action"><option value="remind">担当医に督促（院内通知）</option><option value="written">作成済にする</option><option value="sent">送付済にする</option></select></div>
+    <div class="f"><label>送付日（送付済の場合）</label><input type="date" name="sent_date" value="{{ today.isoformat() }}"></div>
+    <div class="f"><label>送付方法</label>{{ select('sent_method', methods, 'FAX', blank=False) }}</div>
+    <div class="f" style="flex:1;min-width:180px"><label>督促メッセージ（任意）</label><input type="text" name="message" placeholder="例：今週中にお願いします"></div>
+    <div class="f"><label>&nbsp;</label><button class="btn primary">実行</button></div>
+  </div>
+  {% endif %}
+  <div class="tbl-wrap"><table class="resp">
+    <thead><tr><th><input type="checkbox" data-check-all="ids" aria-label="全選択"></th><th>期限</th><th>状態</th><th>段階</th><th>担当医</th><th>紹介元</th><th>患者</th><th>受診日</th><th>督促</th></tr></thead>
+    {% for rl in items %}
+    <tr class="{{ 'row-bad' if rl.is_open() and rl.due_date and rl.due_date < today }}">
+      <td data-l="選択"><input type="checkbox" name="ids" value="{{ rl.id }}"></td>
+      <td data-l="期限" class="nowrap">{{ rl.due_date|d }}</td>
+      <td data-l="状態">{{ reply_badge(rl, today) }}{% if rl.sent_date %}<br><small>{{ rl.sent_date|d }} {{ rl.sent_method }}</small>{% endif %}</td>
+      <td data-l="段階" class="nowrap">{{ rl.stage.name }}</td>
+      <td data-l="担当医" class="nowrap">{{ rl.physician.name if rl.physician else '未設定' }}</td>
+      <td data-l="紹介元" style="min-width:9em">{{ rl.referral.facility.name if rl.referral.facility else '—' }}</td>
+      <td data-l="患者" style="min-width:7em"><a href="/referrals/{{ rl.referral_id }}">{{ pdisp(rl.referral.patient) }}</a></td>
+      <td data-l="受診日" class="nowrap">{{ rl.referral.visit_date|d }}</td>
+      <td data-l="督促">{{ rl.remind_count or '' }}</td>
+    </tr>
+    {% else %}<tr><td colspan="9" class="muted">該当する返書はありません</td></tr>{% endfor %}
+  </table></div>
+  {{ pager(p) }}
+</form>
+</div>
+<div class="card">
+  <h3>担当医別 未完了</h3>
+  {% for name, s in summary %}
+  <div style="display:flex;justify-content:space-between;padding:4px 0;border-bottom:1px solid var(--line)">
+    <a href="/replies?f=open&physician={{ s.pid }}">{{ name }}</a>
+    <span>{% if s.overdue %}<span class="badge b-bad">超過{{ s.overdue }}</span>{% endif %} <span class="badge">{{ s.open }}</span></span>
+  </div>
+  {% else %}<p class="muted">未完了の返書はありません</p>{% endfor %}
+  <p class="muted" style="font-size:.82rem;margin-bottom:0">担当医を選んで「督促一覧を印刷」すると、医師ごとに1ページずつの一覧になります。</p>
+</div>
+</div>
+{% endblock %}

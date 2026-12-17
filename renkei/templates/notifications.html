@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="head"><h1>通知</h1>
+<form method="post" action="/notifications/read"><button class="btn sm">すべて既読にする</button></form></div>
+<div class="card">
+{% for n in items %}
+  <div style="padding:8px 0;border-bottom:1px solid var(--line);{{ '' if n.read else 'font-weight:600' }}">
+    <small class="muted">{{ n.created_at|dt }}</small>
+    {% if not n.read %}<span class="badge b-bad">未読</span>{% endif %}<br>
+    {{ n.message }} {% if n.link %}<a href="{{ n.link }}">開く</a>{% endif %}
+  </div>
+{% else %}
+  <p class="muted">通知はありません</p>
+{% endfor %}
+</div>
+{% endblock %}

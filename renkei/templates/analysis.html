@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="head"><h1>分析・ランキング</h1>{% if cap('csv.export') %}<a class="btn" href="/csv/export/ranking?{{ path_qs }}">表をCSV出力</a>{% endif %}</div>
+<form class="toolbar card" method="get">
+  <div class="f"><label>集計軸</label><select name="axis">{% for k, l in axes %}<option value="{{ k }}" {{ 'selected' if axis == k }}>{{ l }}</option>{% endfor %}</select></div>
+  <div class="f"><label>期間（から）</label><input type="date" name="from" value="{{ dfrom.isoformat() }}"></div>
+  <div class="f"><label>（まで）</label><input type="date" name="to" value="{{ dto.isoformat() }}"></div>
+  <div class="f"><label>&nbsp;</label><button class="btn">表示</button></div>
+</form>
+<div class="card"><h3>直近24か月の推移</h3>{{ trend|safe }}</div>
+<div class="grid g2">
+  <div class="card"><h3>紹介件数 ランキング</h3>{{ ref_bar|safe }}</div>
+  <div class="card"><h3>逆紹介件数 ランキング{% if axis == 'kind' %}<small class="muted">（施設種別は医療機関別で表示）</small>{% endif %}</h3>{{ rev_bar|safe }}</div>
+</div>
+<div class="card tbl-wrap"><h3>一覧（{{ dfrom|d }}〜{{ dto|d }}）</h3>
+<table class="resp"><thead><tr><th>#</th><th>{{ dict(axes)[axis] }}</th><th class="num">紹介</th><th class="num">前年同期</th><th class="num">増減</th><th class="num">逆紹介</th></tr></thead>
+{% for k, v in table %}{% set pv = prev.get(k, 0) %}
+<tr><td data-l="#">{{ loop.index }}</td><td data-l="名称">{{ k }}</td><td data-l="紹介" class="num">{{ v[0] }}</td><td data-l="前年同期" class="num">{{ pv }}</td>
+<td data-l="増減" class="num">{% if v[0] - pv > 0 %}<span style="color:var(--ok)">+{{ v[0] - pv }}</span>{% elif v[0] - pv < 0 %}<span style="color:var(--bad)">{{ v[0] - pv }}</span>{% else %}±0{% endif %}</td><td data-l="逆紹介" class="num">{{ v[1] }}</td></tr>
+{% else %}<tr><td colspan="6" class="muted">データがありません</td></tr>{% endfor %}
+</table></div>
+{% endblock %}

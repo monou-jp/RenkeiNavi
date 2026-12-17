@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+{% from "_macros.html" import pager, select, ref_status %}
+{% block content %}
+<div class="head"><h1>紹介（前方連携）</h1>
+<div class="actions">
+  {% if cap('referral.edit') %}<a class="btn primary" href="/referrals/new">＋ 紹介を受付</a>{% endif %}
+  {% if cap('csv.export') %}<a class="btn" href="/csv/export/referrals?{{ path_qs }}">CSV出力</a>{% endif %}
+</div></div>
+<form class="toolbar card" method="get">
+  <div class="f"><label>キーワード</label><input type="search" name="q" value="{{ q.q }}" placeholder="{{ 'カルテID・氏名・' if cap('patient.view') }}紹介元"></div>
+  <div class="f"><label>状態</label>{{ select('status', statuses, q.status, blank_label='すべて') }}</div>
+  <div class="f"><label>診療科</label><select name="dept"><option value="">すべて</option>{% for d in depts %}<option value="{{ d.id }}" {{ 'selected' if q.dept == d.id|string }}>{{ d.name }}</option>{% endfor %}</select></div>
+  <div class="f"><label>受付日（から）</label><input type="date" name="from" value="{{ q['from'] }}"></div>
+  <div class="f"><label>（まで）</label><input type="date" name="to" value="{{ q.to }}"></div>
+  <div class="f"><label>&nbsp;</label><button class="btn">絞り込み</button></div>
+  <div class="f"><label>&nbsp;</label><a class="btn" href="/referrals?f=unconfirmed">受診確認待ち</a></div>
+</form>
+<div class="card tbl-wrap">
+<table class="resp">
+  <thead><tr><th>受付日</th><th>紹介元</th><th>患者</th><th>診療科／担当医</th><th>予約日</th><th>状態</th><th>返書</th></tr></thead>
+  {% for r in items %}
+  {% set open_r = r.replies|selectattr('status', 'in', ['pending','written'])|list %}
+  {% set od = open_r|selectattr('due_date')|selectattr('due_date', 'lt', today)|list %}
+  <tr class="{{ 'row-bad' if od else ('row-warn' if r.status == 'booked' and r.appointment_date and r.appointment_date < today else '') }}">
+    <td data-l="受付日" class="nowrap"><a href="/referrals/{{ r.id }}">{{ r.received_date|d }}</a><br><small class="muted">{{ r.route }}</small></td>
+    <td data-l="紹介元">{{ r.facility.name if r.facility else '（未登録）' }}{% if r.facility_doctor %}<br><small class="muted">{{ r.facility_doctor }}</small>{% endif %}</td>
+    <td data-l="患者"><a href="/referrals/{{ r.id }}">{{ pdisp(r.patient) }}</a></td>
+    <td data-l="診療科">{{ r.department.name if r.department else '' }}<br><small class="muted">{{ r.physician.name if r.physician else '' }}</small></td>
+    <td data-l="予約日" class="nowrap">{{ r.appointment_date|dw }} {{ r.appointment_time }}</td>
+    <td data-l="状態">{{ ref_status(r) }}{% if r.is_emergency %} <span class="badge b-warn">救急</span>{% endif %}{% if not r.is_first_visit %} <span class="badge b-gray">再診</span>{% endif %}</td>
+    <td data-l="返書">{% if od %}<span class="badge b-bad">超過{{ od|length }}</span>{% elif open_r %}<span class="badge b-warn">未完了{{ open_r|length }}</span>{% elif r.replies|list %}<span class="badge b-ok">完了</span>{% else %}<span class="muted">—</span>{% endif %}</td>
+  </tr>
+  {% else %}<tr><td colspan="7" class="muted">該当する紹介はありません</td></tr>{% endfor %}
+</table>
+{{ pager(p) }}
+</div>
+{% endblock %}

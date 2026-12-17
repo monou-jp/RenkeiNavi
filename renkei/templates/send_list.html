@@ -1,0 +1,10 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="no-print actions" style="margin-bottom:10px"><button class="btn primary" data-print>印刷</button></div>
+<h2>{{ ev.name if ev else '案内送付先リスト' }}　{% if ev and ev.date %}（{{ ev.date|d }}）{% endif %}</h2>
+<p class="muted">{{ hospital_name }} {{ unit_name }}　{{ today|d }}　{{ rows|length }}件</p>
+<table>
+<thead><tr><th>#</th><th>連携先</th><th>宛名</th><th>住所</th><th>電話</th><th>FAX</th>{% if ev %}<th>出欠</th>{% endif %}<th>チェック</th></tr></thead>
+{% for f, to in rows %}<tr><td>{{ loop.index }}</td><td>{{ f.name }}</td><td>{{ to }}</td><td><small>〒{{ f.postal }} {{ f.address }}</small></td><td class="nowrap">{{ f.phone }}</td><td class="nowrap">{{ f.fax }}</td>{% if ev %}<td></td>{% endif %}<td></td></tr>{% endfor %}
+</table>
+{% endblock %}

@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>病院設定</h1>
+<form method="post" class="stack">
+{% for gname, fields in groups %}
+<div class="card"><h3>{{ gname }}</h3>
+<div class="fgrid">
+{% for key, label, typ in fields %}
+  <div class="{{ 'wide' if typ == 'textarea' }}"><label class="l">{{ label }}</label>
+  {% if typ == 'textarea' %}<textarea name="{{ key }}">{{ setting(key) }}</textarea>{% else %}<input type="{{ typ }}" name="{{ key }}" value="{{ setting(key) }}">{% endif %}</div>
+{% endfor %}
+</div></div>
+{% endfor %}
+<div class="card"><h3>API（読み取り専用）</h3>
+  <p class="muted" style="font-size:.88rem">同シリーズの製品や院内のBIツールから、連携先一覧・月次集計・返書の件数を取得できます。患者情報は返しません。</p>
+  {% if api_token %}<p>トークン：<code style="word-break:break-all">{{ api_token }}</code></p>
+  <p class="muted" style="font-size:.85rem">例：<code>curl -H "Authorization: Bearer (トークン)" https://サーバ/api/v1/stats/monthly?fy={{ today.year }}</code></p>
+  <label class="check"><input type="radio" name="api_action" value="issue">再発行する</label><label class="check"><input type="radio" name="api_action" value="revoke">無効にする</label>
+  {% else %}<label class="check"><input type="radio" name="api_action" value="issue">トークンを発行する</label>{% endif %}
+</div>
+<div class="actions"><button class="btn primary">保存</button></div>
+</form>
+{% endblock %}

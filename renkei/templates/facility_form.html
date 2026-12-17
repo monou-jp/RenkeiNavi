@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+{% from "_macros.html" import select, field, datefield %}
+{% block content %}
+<h1>{{ title }}</h1>
+{% if dup %}<div class="note">既存：<a href="/facilities/{{ dup.id }}" target="_blank">{{ dup.name }}（{{ dup.address }}）</a></div><br>{% endif %}
+<form method="post" class="stack card">
+<div class="fgrid">
+  {{ field('名称', 'name', f.name, req=True) }}
+  {{ field('カナ（並び替え・検索用）', 'kana', f.kana) }}
+  <div><label class="l">種別</label>{{ select('kind', kinds, f.kind, blank=False) }}</div>
+  {{ field('医療機関コード等', 'code', f.code) }}
+  {{ field('郵便番号', 'postal', f.postal, ph='000-0000') }}
+  {{ field('所在地', 'address', f.address, cls='wide') }}
+  <div><label class="l">地域（集計単位）</label><input type="text" name="area" value="{{ f.area }}" list="areas" placeholder="市区町村・二次医療圏など"><datalist id="areas">{% for a in areas %}<option value="{{ a }}">{% endfor %}</datalist></div>
+  {{ field('電話', 'phone', f.phone) }}
+  {{ field('FAX', 'fax', f.fax) }}
+  {{ field('メール', 'email', f.email, type='email') }}
+  {{ field('院長・管理者', 'representative', f.representative) }}
+  {{ field('標榜科・サービス', 'departments', f.departments) }}
+  {{ datefield('連携登録日', 'registered_date', f.registered_date) }}
+  <div class="wide">
+    <label class="check"><input type="checkbox" name="is_registered" value="1" {{ 'checked' if f.is_registered }}>連携登録医療機関</label>
+    <label class="check"><input type="checkbox" name="send_dm" value="1" {{ 'checked' if f.send_dm }}>連携会・研修会の案内を送る</label>
+    {% if dup %}<label class="check"><input type="checkbox" name="allow_dup" value="1">同名で登録する</label>{% endif %}
+  </div>
+  <div class="wide"><label class="l">メモ（受付時の注意・窓口担当者など）</label><textarea name="notes">{{ f.notes or '' }}</textarea></div>
+</div>
+<p class="muted" style="font-size:.82rem">名称・所在地・院長などを変更すると、変更前後の値が自動で「変更履歴」に残ります。閉院・承継は詳細画面の「変更履歴」タブから記録してください。</p>
+<div class="actions"><button class="btn primary">保存</button><a class="btn" href="{{ '/facilities/%d' % f.id if f.id else '/facilities' }}">キャンセル</a></div>
+</form>
+{% endblock %}

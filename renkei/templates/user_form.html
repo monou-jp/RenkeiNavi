@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>{{ title }}</h1>
+<form method="post" class="card stack" style="max-width:640px">
+<div class="fgrid">
+  <div><label class="l">ユーザー名（ログインID）</label><input type="text" name="username" value="{{ u.username or '' }}" required autocomplete="off"></div>
+  <div><label class="l">表示名</label><input type="text" name="display_name" value="{{ u.display_name or '' }}" required></div>
+  <div><label class="l">役割</label><select name="role">{% for k, r in roles.items() %}<option value="{{ k }}" {{ 'selected' if u.role == k }}>{{ r[0] }}</option>{% endfor %}</select></div>
+  <div><label class="l">所属</label><input type="text" name="department" value="{{ u.department or '' }}"></div>
+  <div><label class="l">{{ '初期パスワード' if not u.id else 'パスワード再設定（変更時のみ）' }}</label><input type="password" name="password" autocomplete="new-password"></div>
+  <div><label class="l">院内医師マスタと紐づけ（医師の場合）</label><select name="physician_id"><option value="">なし</option>{% for p in phys %}<option value="{{ p.id }}" {{ 'selected' if linked and linked.id == p.id }}>{{ p.label }}</option>{% endfor %}</select></div>
+  {% if u.id %}<div><label class="check"><input type="checkbox" name="active" value="1" {{ 'checked' if u.active }}>有効</label></div>{% endif %}
+</div>
+<p class="muted" style="font-size:.82rem">パスワードを設定・再設定すると、次回ログイン時に本人による変更を求めます。退職者は削除せず「有効」を外してください（監査ログの記録を残すため）。</p>
+<div class="actions"><button class="btn primary">保存</button><a class="btn" href="/admin/users">戻る</a></div>
+</form>
+{% endblock %}

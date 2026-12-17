@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="head"><h1>月次手入力値 <small class="muted" style="font-size:.9rem">{{ fy }}年度</small></h1>
+<div class="actions"><a class="btn" href="/stats/input?fy={{ fy - 1 }}">← 前年度</a><a class="btn" href="/stats/input?fy={{ fy + 1 }}">次年度 →</a></div></div>
+<p class="muted">医事課から受け取る初診患者数など、システムでは数えられない値を入力します。空欄は「未入力」扱いです。項目は「マスタ・集計定義 → 集計変数」で追加できます。</p>
+<form method="post" class="card tbl-wrap">
+<table>
+  <thead><tr><th>月</th>{% for v in manual %}<th>{{ v.label }}<br><small class="muted">{{ v.key }}</small></th>{% endfor %}</tr></thead>
+  {% for ym in months %}
+  <tr><td class="nowrap">{{ ym[:4] }}年{{ ym[5:]|int }}月</td>
+  {% for v in manual %}{% set val = values.get((ym, v.key)) %}<td><input type="number" step="any" min="0" name="{{ ym }}__{{ v.key }}" value="{{ (val|int if val == val|int else val) if val is not none else '' }}" style="min-width:90px"></td>{% endfor %}</tr>
+  {% endfor %}
+</table>
+<div class="actions" style="margin-top:12px"><button class="btn primary">保存</button><a class="btn" href="/stats?fy={{ fy }}">戻る</a></div>
+</form>
+{% endblock %}

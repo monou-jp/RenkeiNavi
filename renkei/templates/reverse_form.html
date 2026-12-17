@@ -1,0 +1,34 @@
+{% extends "base.html" %}
+{% from "_macros.html" import select, field, datefield, facility_input %}
+{% block content %}
+<h1>{{ title }}</h1>
+<form method="post" class="stack">
+<input type="hidden" name="origin_referral" value="{{ v.origin_referral_id or '' }}">
+<div class="card"><h3>逆紹介</h3>
+<div class="fgrid">
+  {{ datefield('逆紹介日', 'date', v.date, req=True) }}
+  {{ facility_input(v.facility, 'facility_id', '逆紹介先（連携先台帳から検索）') }}
+  {{ field('逆紹介先の医師', 'facility_doctor', v.facility_doctor) }}
+  <div><label class="l">理由</label>{{ select('reason', reasons, v.reason) }}</div>
+  <div><label class="l">診療科</label>{{ select('department', opts(depts), v.department_id) }}</div>
+  <div><label class="l">当院医師</label>{{ select('physician', opts(phys, 'label'), v.physician_id) }}</div>
+</div>
+{% if v.origin_referral_id %}<p class="muted" style="font-size:.85rem">元の紹介（{{ v.origin_referral.received_date|d }} 受付）と紐づけて登録します。</p>{% endif %}
+</div>
+<div class="card"><h3>患者</h3>
+<div class="fgrid">
+  {{ field('カルテID', 'patient_no', v.patient.patient_no if v.patient else '', req=True) }}
+  {{ field('氏名', 'patient_name', v.patient.name if v.patient else '') }}
+  {{ field('カナ', 'patient_kana', v.patient.kana if v.patient else '') }}
+</div></div>
+<div class="card"><h3>紹介状・受診報告</h3>
+<div class="fgrid">
+  {{ datefield('紹介状 送付日', 'letter_sent_date', v.letter_sent_date) }}
+  <div><label class="l">送付方法</label>{{ select('letter_method', methods, v.letter_method) }}</div>
+  <div><label class="l">逆紹介先からの受診報告</label>{{ select('report_status', reports, v.report_status, blank=False) }}</div>
+  {{ datefield('受診報告 受領日', 'report_received_date', v.report_received_date) }}
+  <div class="wide"><label class="l">メモ</label><textarea name="note">{{ v.note or '' }}</textarea></div>
+</div></div>
+<div class="actions"><button class="btn primary">保存</button><a class="btn" href="{{ '/reverses/%d' % v.id if v.id else '/reverses' }}">キャンセル</a></div>
+</form>
+{% endblock %}

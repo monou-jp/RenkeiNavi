@@ -1,0 +1,17 @@
+# Apache 2.4 CGI only. Deny direct file access when rewriting is unavailable.
+Options -Indexes -MultiViews +ExecCGI
+AddHandler cgi-script .cgi
+DirectoryIndex index.cgi
+<IfModule !mod_rewrite.c>
+    Require all denied
+</IfModule>
+<IfModule mod_rewrite.c>
+    RewriteEngine On
+    RewriteRule ^index\.cgi(/.*)?$ - [END]
+    RewriteRule ^static/([a-zA-Z0-9_/-]+\.(?:css|js|svg|png|ico))$ renkei/static/$1 [END]
+    RewriteRule (^|/)\. - [F]
+    RewriteCond %{REQUEST_FILENAME} -f [OR]
+    RewriteCond %{REQUEST_FILENAME} -d
+    RewriteRule . - [F]
+    RewriteRule ^(.*)$ index.cgi/$1 [END]
+</IfModule>

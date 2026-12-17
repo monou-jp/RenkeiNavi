@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>宛名ラベル</title>
+<link rel="stylesheet" href="/static/css/app.css?v={{ VERSION }}">
+<style>
+@page{size:A4;margin:0}
+body{background:#fff}
+.labels{--ltop:{{ layout.top }}mm;--lleft:{{ layout.left }}mm;--lgap:{{ layout.gap }}mm}
+.lpage{page-break-after:always;height:297mm;overflow:hidden}
+.lpage:last-child{page-break-after:auto}
+@media screen{.lpage{border-bottom:2px dashed #ccc;margin-bottom:10px;width:210mm;background:#fff}body{background:#eee}}
+</style></head>
+<body>
+<div class="no-print" style="padding:12px;background:#fff;border-bottom:1px solid #ddd">
+  <b>宛名ラベル</b>（{{ count }}件 / A4 12面 86.4×42.3mm 想定）
+  <button class="btn primary sm" data-print>印刷</button>
+  <form method="post" action="/support/labels/layout" style="display:inline-flex;gap:6px;align-items:center;margin-left:12px">
+    <input type="hidden" name="_csrf" value="{{ csrf }}"><input type="hidden" name="back" value="{{ path }}?{{ path_qs }}">
+    上余白<input type="number" step="0.1" name="label_top_mm" value="{{ layout.top }}" style="width:70px">mm
+    左余白<input type="number" step="0.1" name="label_left_mm" value="{{ layout.left }}" style="width:70px">mm
+    列間<input type="number" step="0.1" name="label_gap_mm" value="{{ layout.gap }}" style="width:70px">mm
+    <button class="btn sm">位置を保存</button></form>
+  <p class="muted" style="margin:6px 0 0;font-size:.8rem">印刷設定は「倍率100%」「余白なし」にしてください。ラベル用紙に合わせて余白を調整します（点線は画面表示のみ）。</p>
+</div>
+{% for page in pages %}
+<div class="lpage"><div class="labels guide">
+{% for cell in page %}
+  <div class="label">{% if cell %}{% set f, to = cell %}
+    <div class="zip">〒{{ f.postal }}</div><div>{{ f.address }}</div>
+    <div class="nm">{{ f.name }}</div>
+    {% if to %}<div class="nm">{{ to }} {{ honor }}</div>{% else %}<div class="nm" style="text-align:right">{{ '御中' if honor != '先生' else '院長 先生' }}</div>{% endif %}
+  {% endif %}</div>
+{% endfor %}
+</div></div>
+{% else %}<p style="padding:20px">対象がありません</p>{% endfor %}
+<script src="/static/js/app.js?v={{ VERSION }}"></script>
+</body></html>

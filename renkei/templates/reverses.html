@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+{% from "_macros.html" import pager %}
+{% block content %}
+<div class="head"><h1>逆紹介（後方連携）</h1>
+<div class="actions">{% if cap('referral.edit') %}<a class="btn primary" href="/reverses/new">＋ 逆紹介を登録</a>{% endif %}
+{% if cap('csv.export') %}<a class="btn" href="/csv/export/reverses?{{ path_qs }}">CSV出力</a>{% endif %}</div></div>
+<form class="toolbar card" method="get">
+  <div class="f"><label>キーワード</label><input type="search" name="q" value="{{ q.q }}" placeholder="逆紹介先{{ '・患者' if cap('patient.view') }}"></div>
+  <div class="f"><label>受診報告</label><select name="report"><option value="">すべて</option>{% for k, l in [('waiting','受診報告待ち'),('received','受領済'),('not_needed','不要')] %}<option value="{{ k }}" {{ 'selected' if q.report == k }}>{{ l }}</option>{% endfor %}</select></div>
+  <div class="f"><label>紹介状</label><select name="letter"><option value="">すべて</option><option value="unsent" {{ 'selected' if q.letter == 'unsent' }}>未送付</option></select></div>
+  <div class="f"><label>診療科</label><select name="dept"><option value="">すべて</option>{% for d in depts %}<option value="{{ d.id }}" {{ 'selected' if q.dept == d.id|string }}>{{ d.name }}</option>{% endfor %}</select></div>
+  <div class="f"><label>逆紹介日（から）</label><input type="date" name="from" value="{{ q['from'] }}"></div>
+  <div class="f"><label>（まで）</label><input type="date" name="to" value="{{ q.to }}"></div>
+  <div class="f"><label>&nbsp;</label><button class="btn">絞り込み</button></div>
+</form>
+<div class="card tbl-wrap"><table class="resp">
+<thead><tr><th>逆紹介日</th><th>逆紹介先</th><th>患者</th><th>診療科／医師</th><th>理由</th><th>紹介状</th><th>受診報告</th></tr></thead>
+{% for v in items %}
+<tr class="{{ 'row-warn' if v.report_status == 'waiting' and (today - v.date).days > 60 }}">
+  <td data-l="逆紹介日" class="nowrap"><a href="/reverses/{{ v.id }}">{{ v.date|d }}</a></td>
+  <td data-l="逆紹介先">{{ v.facility.name if v.facility else '（未登録）' }}<br><small class="muted">{{ v.facility_doctor }}</small></td>
+  <td data-l="患者"><a href="/reverses/{{ v.id }}">{{ pdisp(v.patient) }}</a></td>
+  <td data-l="診療科">{{ v.department.name if v.department else '' }}<br><small class="muted">{{ v.physician.name if v.physician else '' }}</small></td>
+  <td data-l="理由">{{ v.reason if cap('patient.view') else '—' }}</td>
+  <td data-l="紹介状">{% if v.letter_sent_date %}<span class="badge b-ok">{{ v.letter_sent_date|d }}</span>{% else %}<span class="badge b-warn">未送付</span>{% endif %}</td>
+  <td data-l="受診報告">{% if v.report_status == 'received' %}<span class="badge b-ok">受領 {{ v.report_received_date|d }}</span>{% elif v.report_status == 'not_needed' %}<span class="badge b-gray">不要</span>{% else %}<span class="badge b-info">待ち（{{ (today - v.date).days }}日）</span>{% endif %}</td>
+</tr>
+{% else %}<tr><td colspan="7" class="muted">該当する逆紹介はありません</td></tr>{% endfor %}
+</table>{{ pager(p) }}</div>
+{% endblock %}

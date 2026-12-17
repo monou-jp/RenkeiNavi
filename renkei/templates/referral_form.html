@@ -1,0 +1,57 @@
+{% extends "base.html" %}
+{% from "_macros.html" import select, field, datefield, facility_input %}
+{% block content %}
+<h1>{{ title }}</h1>
+<form method="post" class="stack">
+<div class="card">
+  <h3>受付</h3>
+  <div class="fgrid">
+    {{ datefield('受付日', 'received_date', r.received_date, req=True) }}
+    <div><label class="l">受付経路</label>{{ select('route', routes, r.route) }}</div>
+    {{ facility_input(r.facility, 'facility_id', '紹介元（連携先台帳から検索）') }}
+    {{ field('紹介元医師', 'facility_doctor', r.facility_doctor) }}
+    <div><label class="l">紹介目的</label>{{ select('purpose', purposes, r.purpose) }}</div>
+  </div>
+  <p class="muted" style="margin:.4rem 0 0;font-size:.82rem">台帳にない紹介元は先に <a href="/facilities/new" target="_blank">連携先を登録</a> してください（名称だけ入れて保存した場合は「未紐づけ」として記録されます）。</p>
+</div>
+<div class="card">
+  <h3>患者（最小限の項目）</h3>
+  <div class="fgrid">
+    {{ field('カルテID', 'patient_no', r.patient.patient_no if r.patient else '', req=True) }}
+    {{ field('氏名', 'patient_name', r.patient.name if r.patient else '') }}
+    {{ field('カナ', 'patient_kana', r.patient.kana if r.patient else '') }}
+    <div><label class="l">性別</label>{{ select('sex', ['男','女','その他'], r.patient.sex if r.patient else '') }}</div>
+    {{ datefield('生年月日', 'birthdate', r.patient.birthdate if r.patient else None) }}
+  </div>
+  <p class="muted" style="margin:.4rem 0 0;font-size:.82rem">既存のカルテIDを入れると、登録済みの患者情報に紐づきます（空欄の項目だけ補完）。</p>
+</div>
+<div class="card">
+  <h3>予約・受診</h3>
+  <div class="fgrid">
+    <div><label class="l">診療科</label>{{ select('department', opts(depts), r.department_id) }}</div>
+    <div><label class="l">担当医</label>{{ select('physician', opts(phys, 'label'), r.physician_id) }}</div>
+    {{ datefield('受診予定日', 'appointment_date', r.appointment_date) }}
+    {{ field('予約時刻', 'appointment_time', r.appointment_time, ph='10:30') }}
+    {{ datefield('FAX予約 確定票返信日', 'fax_confirm_sent', r.fax_confirm_sent) }}
+    <div><label class="l">状態</label>{{ select('status', statuses, r.status, blank=False) }}</div>
+    <div data-show-when="status=visited">{{ datefield('受診日', 'visit_date', r.visit_date) }}</div>
+  </div>
+  <div style="margin-top:10px">
+    <label class="check"><input type="checkbox" name="is_first_visit" value="1" {{ 'checked' if r.is_first_visit }}>初診（紹介率の分子に入る）</label>
+    <label class="check"><input type="checkbox" name="is_emergency" value="1" {{ 'checked' if r.is_emergency }}>救急搬送</label>
+    <label class="check"><input type="checkbox" name="admitted" value="1" {{ 'checked' if r.admitted }}>入院</label>
+  </div>
+  <div class="fgrid" style="margin-top:10px" data-show-when="status=visited">
+    {{ datefield('退院日（入院した場合）', 'discharge_date', r.discharge_date) }}
+  </div>
+  <div class="fgrid" style="margin-top:10px" data-show-when="status=no_show,cancelled">
+    <div><label class="l">未受診・取消の理由</label>{{ select('no_show_reason', noshow, r.no_show_reason) }}</div>
+    <div class="wide"><label class="l">紹介元への連絡・対応</label><textarea name="no_show_followup">{{ r.no_show_followup or '' }}</textarea></div>
+  </div>
+</div>
+<div class="card">
+  <label class="l">メモ</label><textarea name="note">{{ r.note or '' }}</textarea>
+</div>
+<div class="actions"><button class="btn primary">保存</button><a class="btn" href="{{ '/referrals/%d' % r.id if r.id else '/referrals' }}">キャンセル</a></div>
+</form>
+{% endblock %}

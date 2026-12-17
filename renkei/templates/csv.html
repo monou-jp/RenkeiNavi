@@ -1,0 +1,59 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>CSV取込・出力</h1>
+<div class="grid g2">
+{% if cap('csv.import') %}
+<div class="card">
+  <h3>CSVを取り込む</h3>
+  <p class="muted" style="font-size:.88rem">既存のExcel台帳（CSVで保存）や、電子カルテ・医事会計から出力したCSVを取り込めます。アップロード後に「CSVのどの列をどの項目に入れるか」を対応づけ、プレビューで確認してから取り込みます。対応づけは名前をつけて保存でき、次回から選ぶだけで使えます。</p>
+  <form method="post" action="/csv/import/upload" enctype="multipart/form-data" class="stack">
+    <div class="row"><label class="l">取込対象</label><select name="target" required>{% for k, l in targets.items() if k == 'monthly' or cap('referral.edit') %}<option value="{{ k }}">{{ l }}</option>{% endfor %}</select></div>
+    <div class="row"><label class="l">保存済みの列マッピング（任意）</label><select name="mapping_id"><option value="">使わない（見出しから自動判定）</option>{% for m in mappings %}<option value="{{ m.id }}">[{{ targets[m.target] }}] {{ m.name }}</option>{% endfor %}</select></div>
+    <div class="row"><label class="l">文字コード</label><select name="encoding"><option value="auto">自動判定（UTF-8 → Shift_JIS）</option><option value="cp932">Shift_JIS（Excel既定）</option><option value="utf-8-sig">UTF-8</option></select></div>
+    <small>15 MiB、データ5万行、512列、合計100万セルまで。列名は重複しないようにしてください。</small>
+    <div class="row"><label class="l">CSVファイル</label><input type="file" name="file" accept=".csv,text/csv" required></div>
+    <button class="btn primary">アップロードして列を対応づける</button>
+  </form>
+  <div class="info" style="margin-top:12px">紹介の取込で紹介元が台帳と一致しない場合は、紹介は登録されますが連携先は「未紐づけ」になり、メモに元の名称が残ります。先に連携先台帳を取り込んでおくと照合率が上がります。重複判定キー（例：カルテID＋受付日）が同じ行は二重登録しません。</div>
+</div>
+{% endif %}
+{% if cap('csv.export') %}
+<div class="card">
+  <h3>CSVを出力する（Excelで開ける Shift_JIS）</h3>
+  <ul>
+    <li><a href="/csv/export/facilities">連携先台帳</a></li>
+    <li><a href="/csv/export/referrals">紹介（すべて）</a>{% if not cap('patient.view') %} <small class="muted">※患者情報は出力されません</small>{% endif %}</li>
+    <li><a href="/csv/export/reverses">逆紹介（すべて）</a></li>
+    <li><a href="/csv/export/replies">返書</a></li>
+    <li><a href="/csv/export/contacts">訪問・面談記録</a></li>
+    <li><a href="/csv/export/monthly">今年度の月次集計</a></li>
+  </ul>
+  <form method="get" class="toolbar" onsubmit="this.action='/csv/export/'+this.kind.value">
+    <div class="f"><label>期間指定</label><select name="kind"><option value="referrals">紹介</option><option value="reverses">逆紹介</option></select></div>
+    <div class="f"><label>から</label><input type="date" name="from"></div><div class="f"><label>まで</label><input type="date" name="to"></div>
+    <div class="f"><label>文字コード</label><select name="enc"><option value="cp932">Shift_JIS</option><option value="utf-8">UTF-8(BOM)</option></select></div>
+    <div class="f"><label>&nbsp;</label><button class="btn">出力</button></div>
+  </form>
+  <p class="muted" style="font-size:.82rem">数式として解釈され得る文字列にはアポストロフィを付けます。再取込時は値と重複判定キーを確認してください。CSV出力は監査ログに記録されます。</p>
+</div>
+{% endif %}
+</div>
+{% if cap('csv.import') %}
+<div class="card">
+  <h3>保存済みの列マッピング</h3>
+  <table class="resp"><thead><tr><th>名称</th><th>対象</th><th>文字コード</th><th>日付形式</th><th>重複判定キー</th><th>メモ</th><th></th></tr></thead>
+  {% for m in mappings %}<tr><td data-l="名称">{{ m.name }}</td><td data-l="対象">{{ targets[m.target] }}</td><td data-l="文字コード">{{ m.encoding }}</td><td data-l="日付">{{ m.date_format }}</td><td data-l="キー">{{ m.key_columns }}</td><td data-l="メモ"><small>{{ m.note }}</small></td>
+  <td><form method="post" action="/csv/mappings/{{ m.id }}/delete" data-confirm="削除しますか？"><button class="btn sm danger">削除</button></form></td></tr>
+  {% else %}<tr><td colspan="7" class="muted">ありません</td></tr>{% endfor %}</table>
+</div>
+<div class="card">
+  <h3>取込できる項目</h3>
+  <div class="grid g3">
+  {% for t, fl in fields.items() if t != 'monthly' %}
+    <div><b>{{ targets[t] }}</b><ul style="font-size:.85rem">{% for k, l, ty, req in fl %}<li>{{ l }} <small class="muted">{{ k }}{{ '・日付' if ty == 'date' }}{{ '・はい/いいえ' if ty == 'bool' }}</small>{% if req %} <span class="badge b-bad">必須</span>{% endif %}</li>{% endfor %}</ul></div>
+  {% endfor %}
+  </div>
+  <p class="muted" style="font-size:.82rem">月次手入力値は「年月」列と、集計変数（初診患者数など）の列を対応づけて取り込みます。日付は 2026/04/01・2026-04-01・20260401・R8.4.1 などを読み取れます。</p>
+</div>
+{% endif %}
+{% endblock %}

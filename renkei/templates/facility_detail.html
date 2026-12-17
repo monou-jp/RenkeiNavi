@@ -1,0 +1,129 @@
+{% extends "base.html" %}
+{% from "_macros.html" import select, facility_input, ref_status %}
+{% block content %}
+<div class="head">
+  <h1>{{ f.name }} {% if f.is_registered %}<span class="badge b-brand">連携登録</span>{% endif %} {% if f.status != 'active' %}<span class="badge b-gray">{{ f.status_label }}</span>{% endif %}</h1>
+  <div class="actions">
+    {% if cap('facility.edit') %}<a class="btn" href="/facilities/{{ f.id }}/edit">編集</a><a class="btn" href="/support/fax/{{ f.id }}">FAX送付状</a>{% endif %}
+    {% if cap('referral.edit') %}<a class="btn primary" href="/referrals/new?facility={{ f.id }}">＋ この連携先から紹介受付</a>{% endif %}
+  </div>
+</div>
+{% if f.successor %}<div class="note">承継先：<a href="/facilities/{{ f.successor_id }}">{{ f.successor.name }}</a></div><br>{% endif %}
+{% if f.predecessors|list %}<div class="info">承継元：{% for pr in f.predecessors %}<a href="/facilities/{{ pr.id }}">{{ pr.name }}</a> {% endfor %}</div><br>{% endif %}
+<div class="tabs">
+  {% for k, l in [('info','基本情報'),('cases','紹介・逆紹介履歴'),('contacts','訪問・面談記録'),('doctors','医師'),('history','変更履歴')] if k != 'cases' or cap('referral.view') %}
+  <a href="/facilities/{{ f.id }}?tab={{ k }}" class="{{ 'on' if tab == k }}">{{ l }}</a>{% endfor %}
+</div>
+
+{% if tab == 'info' %}
+<div class="grid g2">
+<div class="card"><dl class="kv">
+  <dt>種別</dt><dd>{{ f.kind }}</dd><dt>カナ</dt><dd>{{ f.kana }}</dd>
+  <dt>所在地</dt><dd>〒{{ f.postal }} {{ f.address }}</dd><dt>地域</dt><dd>{{ f.area }}</dd>
+  <dt>電話</dt><dd>{{ f.phone }}</dd><dt>FAX</dt><dd>{{ f.fax }}</dd><dt>メール</dt><dd>{{ f.email }}</dd>
+  <dt>院長・管理者</dt><dd>{{ f.representative }}</dd><dt>標榜科</dt><dd>{{ f.departments }}</dd>
+  <dt>連携登録</dt><dd>{{ '登録（%s）' % (f.registered_date|d) if f.is_registered else 'なし' }}</dd>
+  <dt>案内送付</dt><dd>{{ '送る' if f.send_dm else '送らない' }}</dd>
+  <dt>メモ</dt><dd style="white-space:pre-wrap">{{ f.notes }}</dd>
+</dl></div>
+<div>
+  <div class="grid g2" style="margin-bottom:16px">
+    <div class="kpi"><div class="k">紹介（累計）</div><div class="v">{{ ref_total }}</div><small class="muted">最終 {{ last_ref.received_date|d if last_ref else '—' }}</small></div>
+    <div class="kpi"><div class="k">逆紹介（累計）</div><div class="v">{{ rev_total }}</div><small class="muted">最終訪問 {{ last_contact.date|d if last_contact else '—' }}</small></div>
+  </div>
+  <div class="card"><h3>直近24か月の推移</h3>{{ chart|safe }}</div>
+</div>
+</div>
+{% if cap('admin') %}
+<details class="card"><summary>重複登録の統合・削除（管理者）</summary>
+  <form method="post" action="/facilities/merge" class="toolbar" style="margin-top:10px" data-confirm="この連携先の紹介・逆紹介・履歴をすべて統合先に付け替えて、この連携先を削除します。よろしいですか？">
+    <input type="hidden" name="from_id" value="{{ f.id }}">
+    {{ facility_input(None, 'into_id', '統合先') }}
+    <div class="f"><label>&nbsp;</label><button class="btn">統合する</button></div>
+  </form>
+  <form method="post" action="/facilities/{{ f.id }}/delete" data-confirm="削除しますか？"><button class="btn danger sm">削除（記録がない場合のみ）</button></form>
+</details>
+{% endif %}
+
+{% elif tab == 'cases' %}
+<div class="grid g2">
+<div class="card"><h3>紹介（{{ refs|length }}件）</h3>
+<table class="resp"><thead><tr><th>受付日</th><th>患者</th><th>診療科</th><th>状態</th></tr></thead>
+{% for r in refs %}<tr><td data-l="受付日"><a href="/referrals/{{ r.id }}">{{ r.received_date|d }}</a></td><td data-l="患者">{{ pdisp(r.patient) }}</td><td data-l="診療科">{{ r.department.name if r.department else '' }}</td><td data-l="状態">{{ ref_status(r) }}</td></tr>{% else %}<tr><td colspan="4" class="muted">なし</td></tr>{% endfor %}
+</table></div>
+<div class="card"><h3>逆紹介（{{ revs|length }}件）</h3>
+<table class="resp"><thead><tr><th>日付</th><th>患者</th><th>診療科</th><th>受診報告</th></tr></thead>
+{% for v in revs %}<tr><td data-l="日付"><a href="/reverses/{{ v.id }}">{{ v.date|d }}</a></td><td data-l="患者">{{ pdisp(v.patient) }}</td><td data-l="診療科">{{ v.department.name if v.department else '' }}</td><td data-l="受診報告">{{ v.report_label }}</td></tr>{% else %}<tr><td colspan="4" class="muted">なし</td></tr>{% endfor %}
+</table></div>
+</div>
+
+{% elif tab == 'contacts' %}
+{% if cap('facility.edit') %}
+<form method="post" action="/facilities/{{ f.id }}/contacts" class="card stack">
+  <h3>訪問・面談を記録</h3>
+  <div class="fgrid">
+    <div><label class="l">日付</label><input type="date" name="date" value="{{ today.isoformat() }}"></div>
+    <div><label class="l">種別</label>{{ select('kind', contact_kinds, '訪問', blank=False) }}</div>
+    <div><label class="l">当院担当</label><input type="text" name="staff" value="{{ user.display_name }}"></div>
+    <div><label class="l">先方の対応者</label><input type="text" name="attendees"></div>
+    <div class="wide"><label class="l">内容</label><textarea name="summary" placeholder="例：院長と面談。整形外科の予約枠について要望あり"></textarea></div>
+    <div><label class="l">次のアクション</label><input type="text" name="next_action"></div>
+    <div><label class="l">次回予定日</label><input type="date" name="next_date"></div>
+  </div>
+  <div class="actions" style="margin-top:8px"><button class="btn primary">記録する</button></div>
+</form>
+{% endif %}
+<div class="card"><ul class="timeline">
+{% for c in contacts %}
+<li><b>{{ c.date|dw }}</b> <span class="badge">{{ c.kind }}</span> <small class="muted">{{ c.staff }}{% if c.attendees %} ／ 先方：{{ c.attendees }}{% endif %}</small>
+<div style="white-space:pre-wrap">{{ c.summary }}</div>
+{% if c.next_action or c.next_date %}<span class="badge b-info">次：{{ c.next_action }} {{ c.next_date|d }}</span>{% endif %}
+{% if cap('facility.edit') %}<form method="post" action="/facilities/{{ f.id }}/contacts" style="display:inline" data-confirm="この記録を削除しますか？"><input type="hidden" name="contact_id" value="{{ c.id }}"><input type="hidden" name="action" value="delete"><button class="btn sm" style="min-height:24px;padding:0 8px">削除</button></form>{% endif %}
+</li>
+{% else %}<li class="muted">記録はまだありません</li>{% endfor %}
+</ul></div>
+
+{% elif tab == 'doctors' %}
+<div class="card tbl-wrap"><table class="resp">
+<thead><tr><th>医師名</th><th>診療科</th><th>連携登録医</th><th>在籍</th><th>メモ</th>{% if cap('facility.edit') %}<th></th>{% endif %}</tr></thead>
+{% for d in doctors %}
+<tr class="{{ '' if d.active else 'muted' }}"><td data-l="医師名">{{ d.name }} <small class="muted">{{ d.kana }}</small></td><td data-l="診療科">{{ d.department }}</td>
+<td data-l="連携登録医">{{ '○' if d.is_registered else '' }}</td><td data-l="在籍">{{ '在籍' if d.active else '退職・異動' }}</td><td data-l="メモ">{{ d.note }}</td>
+{% if cap('facility.edit') %}<td><div class="actions">
+  <form method="post" action="/facilities/{{ f.id }}/doctors"><input type="hidden" name="doctor_id" value="{{ d.id }}"><input type="hidden" name="action" value="toggle_reg"><button class="btn sm">登録医切替</button></form>
+  {% if d.active %}<form method="post" action="/facilities/{{ f.id }}/doctors" data-confirm="{{ d.name }} 医師を退職・異動として記録しますか？"><input type="hidden" name="doctor_id" value="{{ d.id }}"><input type="hidden" name="action" value="retire"><button class="btn sm">退職・異動</button></form>{% endif %}
+</div></td>{% endif %}</tr>
+{% else %}<tr><td colspan="6" class="muted">医師が登録されていません</td></tr>{% endfor %}
+</table></div>
+{% if cap('facility.edit') %}
+<form method="post" action="/facilities/{{ f.id }}/doctors" class="card stack"><h3>医師を追加（着任）</h3>
+<div class="fgrid">
+  <div><label class="l">医師名</label><input type="text" name="name" required></div>
+  <div><label class="l">カナ</label><input type="text" name="kana"></div>
+  <div><label class="l">診療科</label><input type="text" name="department"></div>
+  <div><label class="l">着任日</label><input type="date" name="date" value="{{ today.isoformat() }}"></div>
+  <div><label class="l">メモ</label><input type="text" name="note"></div>
+  <div><label class="l">&nbsp;</label><label class="check"><input type="checkbox" name="is_registered" value="1">連携登録医</label></div>
+</div><div class="actions" style="margin-top:8px"><button class="btn primary">追加</button></div></form>
+{% endif %}
+
+{% elif tab == 'history' %}
+{% if cap('facility.edit') %}
+<form method="post" action="/facilities/{{ f.id }}/history" class="card stack">
+  <h3>変更を記録（閉院・承継・医師交代など）</h3>
+  <div class="fgrid">
+    <div><label class="l">日付</label><input type="date" name="date" value="{{ today.isoformat() }}"></div>
+    <div><label class="l">種別</label>{{ select('kind', history_kinds, '', blank=False) }}</div>
+    <div data-show-when="kind=承継">{{ facility_input(None, 'successor_id', '承継先') }}</div>
+    <div class="wide"><label class="l">内容</label><textarea name="description" placeholder="例：院長が○○先生から△△先生へ交代"></textarea></div>
+  </div>
+  <p class="muted" style="font-size:.82rem;margin:4px 0">「閉院」「承継」を記録すると連携先の状態も変わります（台帳の既定表示から外れ、途絶抽出の対象外になります）。</p>
+  <div class="actions"><button class="btn primary">記録する</button></div>
+</form>
+{% endif %}
+<div class="card"><ul class="timeline">
+{% for h in histories %}<li><b>{{ h.date|d }}</b> <span class="badge">{{ h.kind }}</span> <small class="muted">{{ h.created_by }}</small><div style="white-space:pre-wrap">{{ h.description }}</div></li>
+{% else %}<li class="muted">変更履歴はありません</li>{% endfor %}
+</ul></div>
+{% endif %}
+{% endblock %}

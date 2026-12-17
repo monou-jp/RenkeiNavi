@@ -1,0 +1,54 @@
+{% extends "base.html" %}
+{% from "_macros.html" import facility_input %}
+{% block content %}
+<div class="head"><h1>{{ e.name }}</h1>
+<div class="actions">
+  <a class="btn" href="/support/labels?event={{ e.id }}" target="_blank">宛名ラベル</a>
+  <a class="btn" href="/support/list?event={{ e.id }}" target="_blank">送付先・出欠リスト</a>
+  {% if cap('csv.export') %}<a class="btn" href="/csv/export/addresses?event={{ e.id }}">住所録CSV</a>{% endif %}
+</div></div>
+<div class="grid g4" style="margin-bottom:16px">
+  <div class="kpi"><div class="k">送付先</div><div class="v">{{ stats.total }}</div></div>
+  <div class="kpi"><div class="k">送付済</div><div class="v">{{ stats.sent }}</div></div>
+  <div class="kpi"><div class="k">出席（施設）</div><div class="v">{{ stats.yes }}</div></div>
+  <div class="kpi"><div class="k">出席人数</div><div class="v">{{ stats.people }}</div></div>
+</div>
+<div class="grid g2">
+<form method="post" class="card stack"><input type="hidden" name="action" value="edit">
+  <h3>開催情報</h3>
+  <div class="fgrid">
+    <div class="wide"><label class="l">名称</label><input type="text" name="name" value="{{ e.name }}"></div>
+    <div><label class="l">日付</label><input type="date" name="date" value="{{ e.date.isoformat() if e.date }}"></div>
+    <div><label class="l">会場</label><input type="text" name="venue" value="{{ e.venue }}"></div>
+    <div class="wide"><label class="l">内容</label><textarea name="description">{{ e.description }}</textarea></div>
+  </div>
+  <div class="actions" style="margin-top:8px"><button class="btn">保存</button></div>
+</form>
+<div class="card">
+  <h3>送付先を追加</h3>
+  <form method="post" class="stack"><input type="hidden" name="action" value="add">
+    <div class="row">{% for k in kinds %}<label class="check"><input type="checkbox" name="kinds" value="{{ k }}">{{ k }}</label>{% endfor %}</div>
+    <div class="fgrid"><div><label class="l">地域</label><select name="area"><option value="">すべて</option>{% for a in areas %}<option>{{ a }}</option>{% endfor %}</select></div>
+    <div><label class="l">&nbsp;</label><label class="check"><input type="checkbox" name="registered" value="1">連携登録のみ</label></div></div>
+    <div class="actions" style="margin-top:8px"><button class="btn primary">条件に合う連携先をまとめて追加</button></div>
+  </form>
+  <form method="post" class="toolbar" style="margin-top:12px"><input type="hidden" name="action" value="add_one">
+    {{ facility_input(None, 'facility_id', '1件ずつ追加') }}<div class="f"><label>&nbsp;</label><button class="btn">追加</button></div></form>
+</div>
+</div>
+<form method="post" class="card"><input type="hidden" name="action" value="update_invites">
+<div class="head"><h3 style="margin:0">送付先・出欠（{{ invites|length }}件）</h3>
+<div class="actions"><button class="btn primary">保存</button><button class="btn" name="action" value="mark_all_sent">すべて送付済にする</button></div></div>
+<div class="tbl-wrap"><table class="resp">
+<thead><tr><th>連携先</th><th>宛名</th><th>送付</th><th>出欠</th><th>人数</th><th>除外</th></tr></thead>
+{% for i in invites %}
+<tr><td data-l="連携先"><a href="/facilities/{{ i.facility_id }}">{{ i.facility.name }}</a><br><small class="muted">{{ i.facility.kind }} {{ i.facility.area }}</small></td>
+<td data-l="宛名"><input type="text" name="to_{{ i.id }}" value="{{ i.addressee }}"></td>
+<td data-l="送付"><input type="checkbox" name="sent_{{ i.id }}" value="1" {{ 'checked' if i.sent }}></td>
+<td data-l="出欠"><select name="att_{{ i.id }}">{% for a in ['未回答','出席','欠席'] %}<option {{ 'selected' if i.attendance == a }}>{{ a }}</option>{% endfor %}</select></td>
+<td data-l="人数"><input type="number" name="num_{{ i.id }}" value="{{ i.attendees }}" min="0" style="width:70px"></td>
+<td data-l="除外"><input type="checkbox" name="del_{{ i.id }}" value="1"></td></tr>
+{% else %}<tr><td colspan="6" class="muted">送付先がありません</td></tr>{% endfor %}
+</table></div></form>
+<form method="post" data-confirm="この連携会と送付先を削除しますか？"><input type="hidden" name="action" value="delete"><button class="btn danger sm">連携会を削除</button></form>
+{% endblock %}

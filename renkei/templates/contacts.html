@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+{% from "_macros.html" import pager, select %}
+{% block content %}
+<div class="head"><h1>訪問・面談記録</h1><a class="btn" href="/relations">訪問先候補（途絶した連携先）</a></div>
+<form class="toolbar card" method="get">
+  <div class="f"><label>キーワード</label><input type="search" name="q" value="{{ q.q }}" placeholder="連携先・内容・担当者"></div>
+  <div class="f"><label>種別</label>{{ select('kind', kinds, q.kind, blank_label='すべて') }}</div>
+  <label class="check"><input type="checkbox" name="next" value="1" {{ 'checked' if q.next }}>次回予定ありのみ</label>
+  <div class="f"><label>&nbsp;</label><button class="btn">絞り込み</button></div>
+</form>
+<div class="card tbl-wrap"><table class="resp">
+<thead><tr><th>日付</th><th>連携先</th><th>種別</th><th>内容</th><th>担当</th><th>次回</th></tr></thead>
+{% for c in items %}<tr>
+<td data-l="日付" class="nowrap">{{ c.date|d }}</td><td data-l="連携先"><a href="/facilities/{{ c.facility_id }}?tab=contacts">{{ c.facility.name }}</a></td>
+<td data-l="種別">{{ c.kind }}</td><td data-l="内容"><small>{{ c.summary|truncate(100) }}</small></td><td data-l="担当">{{ c.staff }}</td>
+<td data-l="次回"><small>{{ c.next_date|d }} {{ c.next_action }}</small></td></tr>
+{% else %}<tr><td colspan="6" class="muted">記録はありません。連携先の詳細画面「訪問・面談記録」タブから記録します。</td></tr>{% endfor %}
+</table>{{ pager(p) }}</div>
+{% endblock %}

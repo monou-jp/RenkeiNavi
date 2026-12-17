@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% from "_macros.html" import pager %}
+{% block content %}
+<div class="head"><h1>退院前連絡</h1>{% if cap('referral.edit') %}<a class="btn primary" href="/discharge/new">＋ 記録する</a>{% endif %}</div>
+<p class="muted">ケアマネジャー・介護施設・訪問看護などとの退院前の連絡・カンファレンスの記録です。</p>
+<form class="toolbar card" method="get">
+  <div class="f"><label>キーワード</label><input type="search" name="q" value="{{ q.q }}" placeholder="連絡先・ケアマネ名{{ '・患者' if cap('patient.view') }}"></div>
+  <label class="check"><input type="checkbox" name="upcoming" value="1" {{ 'checked' if q.upcoming }}>退院予定が今日以降</label>
+  <div class="f"><label>&nbsp;</label><button class="btn">絞り込み</button></div>
+</form>
+<div class="card tbl-wrap"><table class="resp">
+<thead><tr><th>連絡日</th><th>種別</th><th>患者</th><th>連絡先</th><th>退院予定</th><th>内容</th><th>担当</th></tr></thead>
+{% for c in items %}
+<tr><td data-l="連絡日" class="nowrap"><a href="/discharge/{{ c.id }}">{{ c.date|d }}</a></td><td data-l="種別">{{ c.kind }}</td>
+<td data-l="患者">{{ pdisp(c.patient) }}{% if c.ward %}<br><small class="muted">{{ c.ward }}</small>{% endif %}</td>
+<td data-l="連絡先">{{ c.facility.name if c.facility else '' }}<br><small>{{ c.contact_person }}</small></td>
+<td data-l="退院予定" class="nowrap">{{ c.planned_discharge|d }}</td>
+<td data-l="内容"><small>{{ (c.summary|truncate(80)) if cap('patient.view') else '—' }}</small>{% if c.next_action %}<br><span class="badge b-info">次：{{ (c.next_action) if cap('patient.view') else '—' }}</span>{% endif %}</td>
+<td data-l="担当">{{ c.staff }}</td></tr>
+{% else %}<tr><td colspan="7" class="muted">記録はありません</td></tr>{% endfor %}
+</table>{{ pager(p) }}</div>
+{% endblock %}

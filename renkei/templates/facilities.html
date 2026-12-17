@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+{% from "_macros.html" import pager, select %}
+{% block content %}
+<div class="head"><h1>連携先台帳</h1>
+<div class="actions">{% if cap('facility.edit') %}<a class="btn primary" href="/facilities/new">＋ 連携先を登録</a>{% endif %}
+{% if cap('csv.export') %}<a class="btn" href="/csv/export/facilities?{{ path_qs }}">CSV出力</a>{% endif %}</div></div>
+<form class="toolbar card" method="get">
+  <div class="f"><label>キーワード</label><input type="search" name="q" value="{{ q.q }}" placeholder="名称・カナ・住所・院長名"></div>
+  <div class="f"><label>種別</label>{{ select('kind', kinds, q.kind, blank_label='すべて') }}</div>
+  <div class="f"><label>地域</label>{{ select('area', areas, q.area, blank_label='すべて') }}</div>
+  <div class="f"><label>状態</label><select name="status">{% for k, l in [('active','運営中'),('closed','閉院'),('succeeded','承継済'),('suspended','休止'),('all','すべて')] %}<option value="{{ k }}" {{ 'selected' if st == k }}>{{ l }}</option>{% endfor %}</select></div>
+  <label class="check"><input type="checkbox" name="registered" value="1" {{ 'checked' if q.registered }}>連携登録のみ</label>
+  <div class="f"><label>&nbsp;</label><button class="btn">絞り込み</button></div>
+</form>
+<div class="card tbl-wrap"><table class="resp">
+<thead><tr><th>名称</th><th>種別</th><th>地域</th><th>電話／FAX</th><th>院長・管理者</th><th class="num">紹介<br><small>12か月</small></th><th class="num">逆紹介<br><small>12か月</small></th></tr></thead>
+{% for f in items %}
+<tr>
+  <td data-l="名称"><a href="/facilities/{{ f.id }}"><b>{{ f.name }}</b></a>{% if f.is_registered %} <span class="badge b-brand">連携登録</span>{% endif %}{% if f.status != 'active' %} <span class="badge b-gray">{{ f.status_label }}</span>{% endif %}<br><small class="muted">{{ f.kana }}</small></td>
+  <td data-l="種別">{{ f.kind }}</td><td data-l="地域">{{ f.area }}</td>
+  <td data-l="電話/FAX" class="nowrap"><small>T {{ f.phone }}<br>F {{ f.fax }}</small></td>
+  <td data-l="院長">{{ f.representative }}</td>
+  <td data-l="紹介" class="num">{{ ref_c.get(f.id, 0) }}</td><td data-l="逆紹介" class="num">{{ rev_c.get(f.id, 0) }}</td>
+</tr>
+{% else %}<tr><td colspan="7" class="muted">該当する連携先はありません</td></tr>{% endfor %}
+</table>{{ pager(p) }}</div>
+{% endblock %}

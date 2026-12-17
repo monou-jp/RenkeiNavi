@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>バックアップ</h1>
+{% if demo %}デモではバックアップ操作は無効です。{% else %}
+<div class="grid g2">
+<div class="card">
+  <h3>いますぐバックアップ</h3>
+  <p class="muted" style="font-size:.88rem">稼働中でも安全にデータベース全体を複製します（SQLiteのオンラインバックアップ）。保存先：<code>{{ backup_dir }}</code></p>
+  <form method="post"><input type="hidden" name="action" value="create"><button class="btn primary">バックアップを作成</button></form>
+  <div class="info" style="margin-top:12px;font-size:.85rem">毎日の自動バックアップは、サーバのタスクスケジューラ／cron で<br><code>python manage.py backup --keep 30</code><br>を実行してください（docs/operations.md に手順あり）。院内の別のPC・NAS・外付け媒体にもコピーして、ランサムウェア対策として世代管理とオフライン保管をおすすめします。</div>
+</div>
+<div class="card">
+  <h3>ファイルから復元</h3>
+  <form method="post" enctype="multipart/form-data" data-confirm="現在のデータをバックアップの内容で置き換えます。復元前の状態は自動で退避されます。よろしいですか？">
+    <input type="hidden" name="action" value="restore_upload">
+    <input type="file" name="file" accept=".db" required style="margin-bottom:8px">
+    <button class="btn danger">アップロードして復元</button>
+  </form>
+</div>
+</div>
+<div class="card tbl-wrap"><h3>保存済みのバックアップ</h3>
+<table class="resp"><thead><tr><th>ファイル</th><th>作成日時</th><th class="num">サイズ</th><th></th></tr></thead>
+{% for b in backups %}<tr><td data-l="ファイル">{{ b.name }}</td><td data-l="作成">{{ b.mtime|dt }}</td><td data-l="サイズ" class="num">{{ (b.size / 1024)|round(1) }} KB</td>
+<td><div class="actions"><a class="btn sm" href="/admin/backup/download/{{ b.name }}">ダウンロード</a>
+<form method="post" data-confirm="{{ b.name }} の内容で復元しますか？"><input type="hidden" name="action" value="restore"><input type="hidden" name="name" value="{{ b.name }}"><button class="btn sm">復元</button></form>
+<form method="post" data-confirm="削除しますか？"><input type="hidden" name="action" value="delete"><input type="hidden" name="name" value="{{ b.name }}"><button class="btn sm danger">削除</button></form></div></td></tr>
+{% else %}<tr><td colspan="4" class="muted">まだありません</td></tr>{% endfor %}
+</table></div>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>FAX送付状の作成</h1>
+<form method="post" target="_blank" class="card stack">
+<div class="fgrid">
+  <div><label class="l">送付先</label><input type="text" name="to_name" value="{{ f.name }}"></div>
+  <div><label class="l">ご担当</label><input type="text" name="to_person" value="{{ f.representative }} 先生"></div>
+  <div><label class="l">送付先FAX</label><input type="text" value="{{ f.fax }}" disabled></div>
+  <div><label class="l">送信日</label><input type="date" name="date" value="{{ today.isoformat() }}"></div>
+  <div><label class="l">送付枚数（本状含む）</label><input type="number" name="pages" value="2" min="1"></div>
+  <div><label class="l">差出担当者</label><input type="text" name="sender" value="{{ user.display_name }}"></div>
+  <div class="wide"><label class="l">件名</label><input type="text" name="subject" value="診療情報提供書（返書）送付の件"></div>
+  <div class="wide"><label class="l">送付書類（1行1件）</label>
+    <input type="text" name="doc" value="診療情報提供書（返書）　1枚" style="margin-bottom:4px">
+    <input type="text" name="doc" style="margin-bottom:4px"><input type="text" name="doc" style="margin-bottom:4px"><input type="text" name="doc"></div>
+  <div class="wide"><label class="l">本文</label><textarea name="body">{{ setting('fax_cover_note') }}</textarea></div>
+  <div class="wide"><label class="check"><input type="checkbox" name="confidential" value="1" checked>個人情報を含む旨の注意書きを入れる</label>
+  <label class="check"><input type="checkbox" name="urgent" value="1">至急</label></div>
+</div>
+<p class="note" style="margin-top:10px">送信前に送付先FAX番号を必ず再確認してください（誤送信防止）。患者氏名は送付状に書かず、同封書類のみに記載する運用を推奨します。</p>
+<div class="actions" style="margin-top:10px"><button class="btn primary">送付状を表示（印刷）</button><a class="btn" href="/facilities/{{ f.id }}">戻る</a></div>
+</form>
+{% endblock %}

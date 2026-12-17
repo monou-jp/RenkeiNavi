@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% from "_macros.html" import select, field, datefield, facility_input %}
+{% block content %}
+<h1>{{ title }}</h1>
+<form method="post" class="stack card">
+<div class="fgrid">
+  {{ datefield('連絡日', 'date', c.date, req=True) }}
+  <div><label class="l">種別</label>{{ select('kind', kinds, c.kind) }}</div>
+  {% if cap('patient.view') %}
+  {{ field('カルテID', 'patient_no', c.patient.patient_no if c.patient else '') }}
+  {{ field('患者氏名', 'patient_name', c.patient.name if c.patient else '') }}
+  {% else %}
+  <div><label class="l">患者</label><p>{{ pdisp(c.patient) }}</p></div>
+  {% endif %}
+  {{ field('病棟', 'ward', c.ward) }}
+  {{ datefield('退院予定日', 'planned_discharge', c.planned_discharge) }}
+  {{ facility_input(c.facility, 'facility_id', '連絡先（居宅介護支援事業所・施設など）') }}
+  {{ field('担当者（ケアマネ等）', 'contact_person', c.contact_person) }}
+  {{ field('当院担当', 'staff', c.staff) }}
+  <div class="wide"><label class="l">内容</label><textarea name="summary" rows="5">{{ (c.summary or '') if cap('patient.view') else '—' }}</textarea></div>
+  {{ field('次のアクション', 'next_action', c.next_action if cap('patient.view') else '', cls='wide') }}
+</div>
+{% if cap('referral.edit') %}
+<div class="actions" style="margin-top:12px"><button class="btn primary">保存</button><a class="btn" href="/discharge">戻る</a>
+{% if c.id %}<button class="btn danger" name="action" value="delete" formnovalidate onclick="return confirm('削除しますか？')">削除</button>{% endif %}</div>
+{% endif %}
+</form>
+{% endblock %}

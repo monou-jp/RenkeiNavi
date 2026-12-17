@@ -1,0 +1,128 @@
+{% extends "base.html" %}
+{% from "_macros.html" import ref_status, reply_badge, select %}
+{% block content %}
+<div class="head">
+  <h1>紹介の詳細 {{ ref_status(r) }}</h1>
+  <div class="actions">
+    {% if cap('referral.edit') %}<a class="btn" href="/referrals/{{ r.id }}/edit">編集</a>{% endif %}
+    {% if cap('referral.edit') and cap('referral.view') %}<a class="btn" href="/reverses/new?referral={{ r.id }}">逆紹介を登録</a>{% endif %}
+    {% if r.facility and cap('facility.edit') %}<a class="btn" href="/support/fax/{{ r.facility_id }}">FAX送付状</a>{% endif %}
+  </div>
+</div>
+<div class="grid g2">
+  <div class="card">
+    <h3>紹介</h3>
+    <dl class="kv">
+      <dt>受付日</dt><dd>{{ r.received_date|dw }}（{{ r.route }}）</dd>
+      <dt>紹介元</dt><dd>{% if r.facility %}<a href="/facilities/{{ r.facility_id }}">{{ r.facility.name }}</a>{% if r.facility.status != 'active' %} <span class="badge b-gray">{{ r.facility.status_label }}</span>{% endif %}{% else %}（未登録）{% endif %} {{ r.facility_doctor }}</dd>
+      {% if r.facility %}<dt>連絡先</dt><dd>TEL {{ r.facility.phone }} ／ FAX {{ r.facility.fax }}</dd>{% endif %}
+      <dt>紹介目的</dt><dd>{{ r.purpose or '—' }}</dd>
+      <dt>診療科・担当医</dt><dd>{{ r.department.name if r.department else '—' }} ／ {{ r.physician.name if r.physician else '—' }}</dd>
+      <dt>受診予定</dt><dd>{{ r.appointment_date|dw }} {{ r.appointment_time }}{% if r.fax_confirm_sent %}（確定票返信 {{ r.fax_confirm_sent|d }}）{% endif %}</dd>
+      <dt>受診</dt><dd>{% if r.status == 'visited' %}{{ r.visit_date|dw }}　{{ '初診' if r.is_first_visit else '再診' }}{{ '・救急搬送' if r.is_emergency }}{{ '・入院' if r.admitted }}{% if r.discharge_date %}（退院 {{ r.discharge_date|d }}）{% endif %}{% else %}—{% endif %}</dd>
+      {% if r.status in ['no_show','cancelled'] %}<dt>未受診理由</dt><dd>{{ r.no_show_reason }}<br>{{ (r.no_show_followup) if cap('patient.view') else '—' }}</dd>{% endif %}
+      <dt>メモ</dt><dd style="white-space:pre-wrap">{{ (r.note) if cap('patient.view') else '—' }}</dd>
+      <dt>登録</dt><dd><small class="muted">{{ r.created_at|dt }} {{ r.created_by }}（{{ 'CSV取込' if r.source == 'csv' else '手入力' }}）</small></dd>
+    </dl>
+  </div>
+  <div class="card">
+    <h3>患者</h3>
+    {% if cap('patient.view') %}
+    <dl class="kv">
+      <dt>カルテID</dt><dd>{{ r.patient.patient_no if r.patient else '—' }}</dd>
+      <dt>氏名</dt><dd>{{ r.patient.name if r.patient }} <small class="muted">{{ r.patient.kana if r.patient }}</small></dd>
+      <dt>性別・年齢</dt><dd>{{ r.patient.sex if r.patient }} {% if r.patient and r.patient.birthdate %}{{ r.patient.age() }}歳（{{ r.patient.birthdate|d }}）{% endif %}</dd>
+    </dl>
+    {% else %}
+    <p>{{ pdisp(r.patient) }}</p><p class="muted">患者の詳細を表示する権限がありません。</p>
+    {% endif %}
+    {% if cap('referral.edit') and r.status == 'booked' %}
+    <h3>受診状況の確認</h3>
+    <form method="post" action="/referrals/{{ r.id }}/status" class="actions" style="margin-bottom:8px">
+      <input type="hidden" name="status" value="visited">
+      <input type="date" name="visit_date" value="{{ (r.appointment_date or today).isoformat() }}" style="width:auto">
+      <label class="check"><input type="checkbox" name="is_first_visit" value="1" {{ 'checked' if r.is_first_visit }}>初診</label>
+      <button class="btn primary sm">受診済にする</button>
+    </form>
+    <form method="post" action="/referrals/{{ r.id }}/status" class="stack">
+      <input type="hidden" name="status" value="no_show">
+      <div class="actions">{{ select('no_show_reason', noshow, '', blank_label='未受診の理由') }}</div>
+      <div class="row" style="margin-top:6px"><input type="text" name="no_show_followup" placeholder="紹介元への連絡内容（例：○/○ FAXで未受診を報告）"></div>
+      <button class="btn danger sm">未受診として記録</button>
+    </form>
+    {% endif %}
+  </div>
+</div>
+
+<div class="card">
+  <h3>返書</h3>
+  <div class="tbl-wrap"><table class="resp">
+    <thead><tr><th>段階</th><th>担当医</th><th>期限</th><th>状態</th><th>作成・送付</th><th>督促</th>{% if cap('reply.manage') %}<th>操作</th>{% endif %}</tr></thead>
+    {% for rl in replies %}
+    <tr class="{{ 'row-bad' if rl.is_open() and rl.due_date and rl.due_date < today }}">
+      <td data-l="段階">{{ rl.stage.name }}</td>
+      <td data-l="担当医">{{ rl.physician.name if rl.physician else '未設定' }}</td>
+      <td data-l="期限" class="nowrap">{{ rl.due_date|d }}</td>
+      <td data-l="状態">{{ reply_badge(rl, today) }}</td>
+      <td data-l="作成・送付"><small>{% if rl.written_date %}作成 {{ rl.written_date|d }}<br>{% endif %}{% if rl.sent_date %}送付 {{ rl.sent_date|d }} {{ rl.sent_method }}（{{ rl.sent_by }}）{% endif %}</small>{% if rl.note %}<br><small class="muted" style="white-space:pre-wrap">{{ (rl.note) if cap('patient.view') else '—' }}</small>{% endif %}</td>
+      <td data-l="督促"><small>{{ rl.remind_count }}回{% if rl.last_reminded %}（最終 {{ rl.last_reminded|d }}）{% endif %}</small></td>
+      {% if cap('reply.manage') %}
+      <td data-l="操作">
+        <details><summary class="btn sm">操作</summary>
+          <div style="padding:8px 0;min-width:240px">
+          {% if rl.status == 'pending' %}
+          <form method="post" action="/replies/{{ rl.id }}" class="actions" style="margin-bottom:6px"><input type="hidden" name="action" value="written"><button class="btn sm">作成済にする</button></form>
+          {% endif %}
+          {% if rl.is_open() %}
+          <form method="post" action="/replies/{{ rl.id }}" class="actions" style="margin-bottom:6px">
+            <input type="hidden" name="action" value="sent">
+            <input type="date" name="sent_date" value="{{ today.isoformat() }}" style="width:auto">
+            {{ select('sent_method', methods, 'FAX', blank=False) }}
+            <button class="btn sm primary">送付済にする</button></form>
+          <form method="post" action="/replies/{{ rl.id }}" class="actions" style="margin-bottom:6px">
+            <input type="hidden" name="action" value="not_needed"><input type="text" name="reason" placeholder="不要の理由" style="width:auto"><button class="btn sm">不要にする</button></form>
+          {% elif rl.status != 'sent' or cap('admin') %}
+          <form method="post" action="/replies/{{ rl.id }}" style="margin-bottom:6px"><input type="hidden" name="action" value="reopen"><button class="btn sm">未作成に戻す</button></form>
+          {% endif %}
+          <form method="post" action="/replies/{{ rl.id }}" class="stack" style="margin-bottom:6px">
+            <input type="hidden" name="action" value="edit">
+            <div class="row"><label class="l">期限</label><input type="date" name="due_date" value="{{ rl.due_date.isoformat() if rl.due_date else '' }}"></div>
+            <div class="row"><label class="l">担当医</label>{{ select('physician', opts(phys, 'label'), rl.physician_id) }}</div>
+            <div class="row"><label class="l">メモ</label><input type="text" name="note" value="{{ (rl.note) if cap('patient.view') else '—' }}"></div>
+            <button class="btn sm">変更を保存</button></form>
+          {% if rl.status != 'sent' or cap('admin') %}<form method="post" action="/replies/{{ rl.id }}/delete"  data-confirm="この返書予定を削除しますか？"><button class="btn sm danger">削除</button></form>{% endif %}
+          </div>
+        </details>
+      </td>
+      {% endif %}
+    </tr>
+    {% else %}
+    <tr><td colspan="7" class="muted">返書予定はまだありません。{% if r.status == 'booked' %}受診済にすると自動作成対象の段階（初期設定では来院報告）が作られます。{% endif %}</td></tr>
+    {% endfor %}
+  </table></div>
+  {% if cap('reply.manage') %}
+  <form method="post" action="/referrals/{{ r.id }}/replies" class="toolbar" style="margin-top:12px">
+    <div class="f"><label>段階を追加</label><select name="stage">{% for s in stages %}<option value="{{ s.id }}">{{ s.name }}（標準{{ s.due_days }}日）</option>{% endfor %}</select></div>
+    <div class="f"><label>期限（空欄なら標準日数）</label><input type="date" name="due_date"></div>
+    <div class="f"><label>担当医</label>{{ select('physician', opts(phys, 'label'), r.physician_id) }}</div>
+    <div class="f"><label>&nbsp;</label><button class="btn">追加</button></div>
+  </form>
+  {% endif %}
+</div>
+
+{% if (others or reverses) and cap('patient.view') %}
+<div class="grid g2">
+  <div class="card"><h3>同じ患者の他の紹介</h3>
+    {% for o in others %}<div><a href="/referrals/{{ o.id }}">{{ o.received_date|d }}</a> {{ o.facility.name if o.facility else '' }} {{ o.status_label }}</div>{% else %}<p class="muted">なし</p>{% endfor %}
+  </div>
+  <div class="card"><h3>この患者の逆紹介</h3>
+    {% for v in reverses %}<div><a href="/reverses/{{ v.id }}">{{ v.date|d }}</a> → {{ v.facility.name if v.facility else '' }}（{{ v.report_label }}）</div>{% else %}<p class="muted">なし</p>{% endfor %}
+  </div>
+</div>
+{% endif %}
+{% if cap('referral.edit') %}
+<form method="post" action="/referrals/{{ r.id }}/delete" data-confirm="この紹介と返書記録を削除します。よろしいですか？（受診しなかった場合は削除せず「未受診」「取消」で記録してください）" style="margin-top:20px">
+  <button class="btn danger sm">この紹介を削除</button>
+</form>
+{% endif %}
+{% endblock %}

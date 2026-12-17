@@ -1,0 +1,64 @@
+{% extends "base.html" %}
+{% from "_macros.html" import reply_badge %}
+{% block content %}
+<h1>ダッシュボード <small class="muted" style="font-size:.9rem">{{ today|dw }}</small></h1>
+{% if overdue is defined %}
+<div class="grid g4" style="margin-bottom:16px">
+  <div class="kpi {{ 'bad' if overdue else 'ok' }}"><a href="/replies?f=overdue"><div class="k">返書 期限超過</div><div class="v">{{ overdue }}<small> 件</small></div></a></div>
+  <div class="kpi {{ 'warn' if due_soon else '' }}"><a href="/replies?f=soon"><div class="k">返書 期限間近（{{ setting('due_soon_days') }}日以内）</div><div class="v">{{ due_soon }}<small> 件</small></div></a></div>
+  <div class="kpi {{ 'warn' if unsent else '' }}"><a href="/replies?f=written"><div class="k">作成済・未送付</div><div class="v">{{ unsent }}<small> 件</small></div></a></div>
+  <div class="kpi {{ 'warn' if unconfirmed else '' }}"><a href="/referrals?f=unconfirmed"><div class="k">受診確認待ち（予約日経過）</div><div class="v">{{ unconfirmed }}<small> 件</small></div></a></div>
+</div>
+<div class="grid g2">
+  <div class="card">
+    <div class="head"><h2 style="margin:0">期限超過の返書</h2><a href="/replies?f=overdue" class="btn sm">一覧・督促へ</a></div>
+    {% if worst %}
+    <div class="tbl-wrap"><table class="resp">
+      <thead><tr><th>期限</th><th>段階</th><th>担当医</th><th>紹介元</th><th>状態</th></tr></thead>
+      {% for r in worst %}
+      <tr><td data-l="期限" class="nowrap">{{ r.due_date|d }}</td><td data-l="段階">{{ r.stage.name }}</td>
+      <td data-l="担当医">{{ r.physician.name if r.physician else '未設定' }}</td>
+      <td data-l="紹介元"><a href="/referrals/{{ r.referral_id }}">{{ r.referral.facility.name if r.referral.facility else '—' }}</a></td>
+      <td data-l="状態">{{ reply_badge(r, today) }}</td></tr>
+      {% endfor %}
+    </table></div>
+    {% else %}<p class="muted">期限超過の返書はありません。</p>{% endif %}
+  </div>
+  <div class="card">
+    <div class="head"><h2 style="margin:0">本日の紹介予約</h2><a href="/referrals/new" class="btn sm primary">＋ 紹介を受付</a></div>
+    {% if today_appts %}
+    <table class="resp"><thead><tr><th>時刻</th><th>診療科</th><th>紹介元</th><th>患者</th></tr></thead>
+    {% for r in today_appts %}
+    <tr><td data-l="時刻">{{ r.appointment_time }}</td><td data-l="診療科">{{ r.department.name if r.department else '' }}</td>
+    <td data-l="紹介元">{{ r.facility.name if r.facility else '' }}</td><td data-l="患者"><a href="/referrals/{{ r.id }}">{{ pdisp(r.patient) }}</a></td></tr>
+    {% endfor %}</table>
+    {% else %}<p class="muted">本日の予約はありません。</p>{% endif %}
+    <p class="muted" style="margin-bottom:0">今月：紹介 {{ month_ref }} 件 ／ 逆紹介 {{ month_rev }} 件
+    {% if rev_waiting %}／ <a href="/reverses?report=waiting">受診報告が60日以上未着の逆紹介 {{ rev_waiting }} 件</a>{% endif %}</p>
+  </div>
+</div>
+{% if next_contacts %}
+<div class="card"><h2>2週間以内の訪問・連絡予定</h2>
+<table class="resp"><thead><tr><th>予定日</th><th>連携先</th><th>次回アクション</th></tr></thead>
+{% for c in next_contacts %}<tr><td data-l="予定日">{{ c.next_date|dw }}</td><td data-l="連携先"><a href="/facilities/{{ c.facility_id }}">{{ c.facility.name }}</a></td><td data-l="内容">{{ c.next_action }}</td></tr>{% endfor %}
+</table></div>
+{% endif %}
+{% endif %}
+{% if my_open is defined %}
+<div class="card">
+  <h2>わたしの返書</h2>
+  {% if my_open is none %}<p class="muted">このアカウントは院内医師マスタと紐づいていません。管理者に「マスタ → 院内医師」でログインユーザーとの紐づけを依頼してください。</p>
+  {% else %}
+  <div class="grid g2">
+    <div class="kpi {{ 'bad' if my_overdue else 'ok' }}"><a href="/my/replies"><div class="k">期限超過</div><div class="v">{{ my_overdue }}<small> 件</small></div></a></div>
+    <div class="kpi"><a href="/my/replies"><div class="k">未作成の返書</div><div class="v">{{ my_open }}<small> 件</small></div></a></div>
+  </div>
+  {% endif %}
+</div>
+{% endif %}
+{% if notes %}
+<div class="card"><h2>未読の通知</h2>
+{% for n in notes %}<div style="padding:4px 0">{{ n.created_at|dt }} — {{ n.message }} {% if n.link %}<a href="{{ n.link }}">開く</a>{% endif %}</div>{% endfor %}
+</div>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,120 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>マスタ・集計定義</h1>
+<div class="tabs">
+  {% for k, l in [('dept','診療科'),('phys','院内医師'),('stages','返書の段階・期限'),('choices','選択肢'),('vars','集計変数'),('rates','紹介率の算出式')] %}
+  <a href="/masters?tab={{ k }}" class="{{ 'on' if tab == k }}">{{ l }}</a>{% endfor %}
+</div>
+
+{% if tab == 'dept' %}
+<div class="card">
+<div class="rowh" style="--cols:2fr 1fr 80px 50px 80px"><span>名称</span><span>コード（CSV照合用）</span><span>並び</span><span>使用</span><span></span></div>
+{% for d in items %}<form method="post" action="/masters/dept" class="rowf" style="--cols:2fr 1fr 80px 50px 80px"><input type="hidden" name="id" value="{{ d.id }}">
+<input type="text" name="name" value="{{ d.name }}"><input type="text" name="code" value="{{ d.code }}">
+<input type="number" name="sort" value="{{ d.sort }}"><input type="checkbox" name="active" value="1" {{ 'checked' if d.active }}>
+<button class="btn sm">保存</button></form>{% endfor %}
+<form method="post" action="/masters/dept" class="rowf" style="--cols:2fr 1fr 80px 50px 80px"><input type="hidden" name="action" value="add">
+<input type="text" name="name" placeholder="新しい診療科"><input type="text" name="code"><input type="number" name="sort" value="99"><span></span><button class="btn sm primary">追加</button></form>
+</div>
+
+{% elif tab == 'phys' %}
+<p class="muted">返書の担当医です。ログインユーザーと紐づけると、医師本人が「わたしの返書」で確認・作成済登録でき、督促が院内通知で届きます。コードは電子カルテの医師コード（CSV取込の照合用）です。</p>
+<div class="card">
+<div class="rowh" style="--cols:1.2fr 1fr 1fr 90px 1.4fr 50px 70px"><span>氏名</span><span>カナ</span><span>診療科</span><span>コード</span><span>ログインユーザー</span><span>在籍</span><span></span></div>
+{% for p in items %}<form method="post" action="/masters/phys" class="rowf" style="--cols:1.2fr 1fr 1fr 90px 1.4fr 50px 70px"><input type="hidden" name="id" value="{{ p.id }}">
+<input type="text" name="name" value="{{ p.name }}"><input type="text" name="kana" value="{{ p.kana }}">
+<select name="department"><option value="">—</option>{% for d in depts %}<option value="{{ d.id }}" {{ 'selected' if p.department_id == d.id }}>{{ d.name }}</option>{% endfor %}</select>
+<input type="text" name="code" value="{{ p.code }}">
+<select name="user"><option value="">—</option>{% for u in users %}<option value="{{ u.id }}" {{ 'selected' if p.user_id == u.id }}>{{ u.display_name }}（{{ u.username }}）</option>{% endfor %}</select>
+<input type="checkbox" name="active" value="1" {{ 'checked' if p.active }}><button class="btn sm">保存</button></form>{% endfor %}
+<form method="post" action="/masters/phys" class="rowf" style="--cols:1.2fr 1fr 1fr 90px 1.4fr 50px 70px"><input type="hidden" name="action" value="add">
+<input type="text" name="name" placeholder="新しい医師"><input type="text" name="kana">
+<select name="department"><option value="">—</option>{% for d in depts %}<option value="{{ d.id }}">{{ d.name }}</option>{% endfor %}</select>
+<input type="text" name="code"><select name="user"><option value="">—</option>{% for u in users %}<option value="{{ u.id }}">{{ u.display_name }}</option>{% endfor %}</select><span></span><button class="btn sm primary">追加</button></form>
+</div>
+
+{% elif tab == 'stages' %}
+<div class="note">返書の段階と標準期限日数は<b>院内ルールに合わせて設定する値</b>です。初期値（来院報告14日など）はサンプルです。「自動作成」をオンにした段階は、紹介を「受診済」にした時点で返書予定が自動で作られます。</div><br>
+<div class="card">
+<div class="rowh" style="--cols:1.4fr 100px 1.6fr 70px 70px 50px 70px"><span>段階名</span><span>標準期限(日)</span><span>起算日</span><span>自動作成</span><span>並び</span><span>使用</span><span></span></div>
+{% for s in items %}<form method="post" action="/masters/stages" class="rowf" style="--cols:1.4fr 100px 1.6fr 70px 70px 50px 70px"><input type="hidden" name="id" value="{{ s.id }}">
+<input type="text" name="name" value="{{ s.name }}"><input type="number" name="due_days" value="{{ s.due_days }}">
+<select name="base">{% for k, l in [('visit','受診日から'),('received','受付日から'),('manual','追加した日から（手動）')] %}<option value="{{ k }}" {{ 'selected' if s.base == k }}>{{ l }}</option>{% endfor %}</select>
+<input type="checkbox" name="auto_create" value="1" {{ 'checked' if s.auto_create }}><input type="number" name="sort" value="{{ s.sort }}">
+<input type="checkbox" name="active" value="1" {{ 'checked' if s.active }}><button class="btn sm">保存</button></form>{% endfor %}
+<form method="post" action="/masters/stages" class="rowf" style="--cols:1.4fr 100px 1.6fr 70px 70px 50px 70px"><input type="hidden" name="action" value="add">
+<input type="text" name="name" placeholder="例：検査結果報告"><input type="number" name="due_days" value="14">
+<select name="base"><option value="manual">追加した日から（手動）</option><option value="visit">受診日から</option><option value="received">受付日から</option></select>
+<input type="checkbox" name="auto_create" value="1"><input type="number" name="sort" value="9"><span></span><button class="btn sm primary">追加</button></form>
+</div>
+
+{% elif tab == 'choices' %}
+<div class="grid g3">
+{% for cat, label, items in groups %}
+<div class="card"><h3>{{ label }}</h3>
+{% for c in items %}<form method="post" action="/masters/choices" class="actions" style="margin-bottom:4px"><input type="hidden" name="category" value="{{ cat }}"><input type="hidden" name="id" value="{{ c.id }}">
+<input type="text" name="label" value="{{ c.label }}" style="flex:1;width:auto"><input type="number" name="sort" value="{{ c.sort }}" style="width:60px">
+<label class="check" style="margin:0"><input type="checkbox" name="active" value="1" {{ 'checked' if c.active }}></label><button class="btn sm">保存</button></form>{% endfor %}
+<form method="post" action="/masters/choices" class="actions"><input type="hidden" name="category" value="{{ cat }}"><input type="hidden" name="action" value="add">
+<input type="text" name="label" placeholder="追加" style="flex:1;width:auto"><button class="btn sm primary">追加</button></form>
+</div>
+{% endfor %}
+</div>
+
+{% elif tab == 'vars' %}
+<p class="muted">紹介率などの算出式で使える変数です。「自動」はシステムが紹介・逆紹介の記録から数えます。「手入力」は医事課の初診患者数など、月ごとに入力（またはCSV取込）する値です。病院の算定ルールで必要な値（例：小児の初診、時間外の初診など）があれば手入力変数を追加してください。</p>
+<div class="card">
+<div class="rowh" style="--cols:200px 1fr 70px 2fr 70px"><span>キー（式で使う名前）</span><span>名称</span><span>種類</span><span>説明</span><span></span></div>
+{% for v in items %}<form method="post" action="/masters/vars" class="rowf" style="--cols:200px 1fr 70px 2fr 70px"><input type="hidden" name="id" value="{{ v.id }}">
+<code>{{ v.key }}</code><input type="text" name="label" value="{{ v.label }}"><span>{{ '自動' if v.kind == 'auto' else '手入力' }}</span>
+<input type="text" name="description" value="{{ v.description }}"><button class="btn sm">保存</button></form>{% endfor %}
+<form method="post" action="/masters/vars" class="rowf" style="--cols:200px 1fr 70px 2fr 70px"><input type="hidden" name="action" value="add">
+<input type="text" name="key" placeholder="例：first_visit_child"><input type="text" name="label" placeholder="名称"><span>手入力</span><input type="text" name="description"><button class="btn sm primary">追加</button></form>
+</div>
+
+{% elif tab == 'rates' %}
+<div class="note">紹介率・逆紹介率の算出式は、病院の区分（特定機能病院・地域医療支援病院・紹介受診重点医療機関・一般病院など）や、診療報酬・施設基準の通知の版によって異なります。<b>初期登録されている式はサンプルです。</b>最新の通知と自院の区分を確認し、適用開始日をつけた「版」を追加してください。版を追加すると直前の版の適用終了日が自動で設定され、過去の月は当時の式で計算されます（履歴は削除しません）。</div><br>
+{% for d in defs %}
+<div class="card">
+  <form method="post" action="/masters/rates" class="head"><input type="hidden" name="action" value="toggle_def"><input type="hidden" name="id" value="{{ d.id }}">
+    <h3 style="margin:0">{{ d.name }} <small class="muted"><code>{{ d.code }}</code></small> {% if not d.active %}<span class="badge b-gray">非表示</span>{% endif %}</h3>
+    <div class="actions"><input type="text" name="name" value="{{ d.name }}" style="width:auto"><button class="btn sm">{{ '名称を保存して非表示にする' if d.active else '名称を保存して表示する' }}</button></div>
+  </form>
+  {% set tr = trial.rates|selectattr('definition.id','equalto',d.id)|first %}
+  <div class="rowh" style="--cols:150px 1.3fr 1.3fr 50px 2fr 60px 70px"><span>適用期間</span><span>分子</span><span>分母</span><span>×</span><span>根拠・メモ</span><span>サンプル</span><span></span></div>
+  {% for v in d.versions|sort(attribute='valid_from', reverse=True) %}
+  <form method="post" action="/masters/rates" class="rowf" style="--cols:150px 1.3fr 1.3fr 50px 2fr 60px 70px"><input type="hidden" name="action" value="edit_version"><input type="hidden" name="id" value="{{ v.id }}">
+  <div class="nowrap">{{ v.valid_from|d }} 〜<br><input type="date" name="valid_to" value="{{ v.valid_to.isoformat() if v.valid_to }}"></div>
+  <code>{{ v.numerator }}</code><code>{{ v.denominator }}</code><span>{{ v.multiplier|num }}</span>
+  <div><textarea name="source_note" rows="2">{{ v.source_note }}</textarea><small class="muted">{{ v.created_by }} {{ v.created_at|dt }}</small></div>
+  <input type="checkbox" name="is_sample" value="1" {{ 'checked' if v.is_sample }}><button class="btn sm">保存</button></form>
+  {% endfor %}
+  {% if d.active and tr %}<p class="muted" style="font-size:.85rem">{{ trial_ym[:4] }}年{{ trial_ym[5:]|int }}月の試算：{{ tr.value if tr.value is not none else '—' }} {{ d.unit }} {{ tr.error }}{% if tr.num is defined %}（分子 {{ tr.num|num }} ／ 分母 {{ tr.den|num }}）{% endif %}</p>{% endif %}
+  <details><summary class="btn sm">新しい版を追加</summary>
+  <form method="post" action="/masters/rates" class="stack" style="margin-top:10px"><input type="hidden" name="action" value="add_version"><input type="hidden" name="def_id" value="{{ d.id }}">
+    <div class="fgrid">
+      <div><label class="l">適用開始日（月初）</label><input type="date" name="valid_from" required></div>
+      <div><label class="l">適用終了日（空欄＝現行）</label><input type="date" name="valid_to"></div>
+      <div><label class="l">分子の式</label><input type="text" name="numerator" required placeholder="ref_first + emergency_first"></div>
+      <div><label class="l">分母の式</label><input type="text" name="denominator" required placeholder="first_visit"></div>
+      <div><label class="l">倍率</label><input type="number" name="multiplier" value="100" step="any"></div>
+      <div class="wide"><label class="l">根拠（通知名・版・ページなど）</label><textarea name="source_note"></textarea></div>
+      <div><label class="check"><input type="checkbox" name="is_sample" value="1">まだ確認中（サンプル扱い）</label></div>
+    </div>
+    <div class="actions" style="margin-top:8px"><button class="btn primary">版を追加</button></div>
+  </form></details>
+</div>
+{% endfor %}
+<div class="grid g2">
+<div class="card"><h3>使える変数</h3>
+<table><tbody>{% for v in variables %}<tr><td><code>{{ v.key }}</code></td><td>{{ v.label }} <small class="muted">（{{ '自動' if v.kind == 'auto' else '手入力' }}）</small></td></tr>{% endfor %}</tbody></table>
+<p class="muted" style="font-size:.82rem">式で使える記号：変数名・数値・+ - * / ( )</p></div>
+<form method="post" action="/masters/rates" class="card stack"><h3>指標を追加</h3><input type="hidden" name="action" value="add_def">
+  <div class="fgrid"><div><label class="l">コード（半角）</label><input type="text" name="code" required placeholder="reverse_rate_b"></div>
+  <div><label class="l">名称</label><input type="text" name="name" required placeholder="逆紹介率（届出用）"></div>
+  <div><label class="l">並び</label><input type="number" name="sort" value="9"></div></div>
+  <div class="actions" style="margin-top:8px"><button class="btn primary">追加</button></div>
+</form>
+</div>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="head"><h1>ユーザー</h1><a class="btn primary" href="/admin/users/new">＋ ユーザーを追加</a></div>
+<div class="card tbl-wrap"><table class="resp">
+<thead><tr><th>ユーザー名</th><th>表示名</th><th>役割</th><th>所属</th><th>医師マスタ</th><th>最終ログイン</th><th>状態</th><th></th></tr></thead>
+{% for u in items %}
+<tr class="{{ '' if u.active else 'muted' }}"><td data-l="ユーザー名"><a href="/admin/users/{{ u.id }}">{{ u.username }}</a></td><td data-l="表示名">{{ u.display_name }}</td>
+<td data-l="役割"><span class="badge b-brand">{{ role_label(u.role) }}</span></td><td data-l="所属">{{ u.department }}</td>
+<td data-l="医師">{{ linked[u.id].name if u.id in linked else '' }}</td>
+<td data-l="最終ログイン">{{ u.last_login|dt }}</td>
+<td data-l="状態">{{ '有効' if u.active else '無効' }}{% if u.locked_until and u.locked_until > now %} <span class="badge b-bad">ロック中</span>{% endif %}</td>
+<td>{% if u.locked_until %}<form method="post" action="/admin/users/{{ u.id }}/unlock"><button class="btn sm">ロック解除</button></form>{% endif %}</td></tr>
+{% endfor %}
+</table></div>
+<div class="card"><h3>役割と権限</h3>
+<div class="tbl-wrap"><table><thead><tr><th>権限</th>{% for k, r in roles.items() %}<th>{{ r[0] }}</th>{% endfor %}</tr></thead>
+{% for c, label in caps.items() %}<tr><td>{{ label }}</td>{% for k, r in roles.items() %}<td style="text-align:center">{{ '○' if c in r[1] }}</td>{% endfor %}</tr>{% endfor %}
+</table></div>
+<p class="muted" style="font-size:.82rem">医師は「わたしの返書」で自分が担当の患者だけ氏名が見えます。医事課・閲覧のみの役割では患者氏名はマスク表示になります。役割の権限を変える場合は renkei/core.py の ROLES を編集してください。</p></div>
+{% endblock %}

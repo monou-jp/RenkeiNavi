@@ -1,0 +1,39 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="no-print actions" style="margin-bottom:12px">
+  <a class="btn" href="/reports/annual?fy={{ fy - 1 }}">← 前年度</a><a class="btn" href="/reports/annual?fy={{ fy + 1 }}">次年度 →</a>
+  <button class="btn primary" data-print>印刷・PDF保存</button>
+</div>
+<div class="card">
+<h1 style="text-align:center">{{ fy }}年度　地域医療連携 実績報告</h1>
+<p style="text-align:right">{{ hospital_name }} {{ unit_name }}<br>作成日 {{ today|d }}</p>
+
+<h2>1. 概要</h2>
+<table>
+<tr><th>紹介件数（受付）</th><td class="num">{{ total_vars.ref_received|num }} 件</td><th>前年度</th><td class="num">{{ prev_ref }} 件</td></tr>
+<tr><th>逆紹介件数</th><td class="num">{{ total_vars.rev_count|num }} 件</td><th>前年度</th><td class="num">{{ prev_rev }} 件</td></tr>
+{% for r in totals %}<tr><th>{{ r.definition.name }}</th><td class="num">{{ r.value if r.value is not none else '—' }} {{ r.definition.unit }} <small>{{ r.error }}</small></td><th>算出式</th><td><small>{% if r.version %}({{ r.version.numerator }}) ÷ ({{ r.version.denominator }}) × {{ r.version.multiplier|num }}{% if r.version.is_sample %}　※サンプル定義{% endif %}{% elif r.value is not none %}各月の適用版で集計{% endif %}</small></td></tr>{% endfor %}
+<tr><th>新規の紹介元</th><td class="num">{{ new_count }} 施設</td><th>返書 期限内送付率</th><td class="num">{{ reply_kpi.rate if reply_kpi.rate is not none else '—' }} %</td></tr>
+</table>
+
+<h2>2. 月別推移</h2>
+<div class="grid g2"><div>{{ count_chart|safe }}</div><div>{{ rate_chart|safe }}</div></div>
+<div class="tbl-wrap"><table>
+  <thead><tr><th>項目</th>{% for row in rows %}<th class="num">{{ row.ym[5:]|int }}月</th>{% endfor %}<th class="num">計</th></tr></thead>
+  {% for v in variables %}<tr><td>{{ v.label }}</td>{% for row in rows %}<td class="num">{{ row.vars[v.key]|num }}</td>{% endfor %}<td class="num">{{ total_vars[v.key]|num }}</td></tr>{% endfor %}
+  {% for d in defs %}<tr><td><b>{{ d.name }}(%)</b></td>{% for row in rows %}{% set rr = row.rates|selectattr('definition.id','equalto',d.id)|first %}<td class="num">{{ rr.value if rr.value is not none else '—' }}</td>{% endfor %}{% set tr = totals|selectattr('definition.id','equalto',d.id)|first %}<td class="num">{{ tr.value if tr.value is not none else '—' }}</td></tr>{% endfor %}
+</table></div>
+
+<h2 class="page-break">3. 紹介元 上位20</h2>
+<div class="grid g2">
+<table><thead><tr><th>#</th><th>紹介元</th><th class="num">件数</th></tr></thead>{% for k, v in top_ref %}<tr><td>{{ loop.index }}</td><td>{{ k }}</td><td class="num">{{ v }}</td></tr>{% endfor %}</table>
+<table><thead><tr><th>#</th><th>逆紹介先</th><th class="num">件数</th></tr></thead>{% for k, v in top_rev %}<tr><td>{{ loop.index }}</td><td>{{ k }}</td><td class="num">{{ v }}</td></tr>{% endfor %}</table>
+</div>
+<h2>4. 地域別・診療科別</h2>
+<div class="grid g2">
+<table><thead><tr><th>地域</th><th class="num">紹介</th></tr></thead>{% for k, v in by_area %}<tr><td>{{ k }}</td><td class="num">{{ v }}</td></tr>{% endfor %}</table>
+<table><thead><tr><th>診療科</th><th class="num">紹介</th><th class="num">逆紹介</th></tr></thead>{% for k, v in by_dept %}<tr><td>{{ k }}</td><td class="num">{{ v }}</td><td class="num">{{ rev_dept.get(k, 0) }}</td></tr>{% endfor %}</table>
+</div>
+<p class="muted" style="font-size:.82rem;margin-top:8mm">※紹介率・逆紹介率は本システムに設定された算出式（版）により計算しています。届出・報告に用いる場合は、医事課の集計および最新の通知と照合してください。</p>
+</div>
+{% endblock %}

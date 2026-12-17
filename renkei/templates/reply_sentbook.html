@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="head no-print"><h1>返書送付簿</h1><button class="btn primary" data-print>印刷する</button></div>
+<form class="toolbar card no-print" method="get">
+  <div class="f"><label>送付日（から）</label><input type="date" name="from" value="{{ dfrom.isoformat() }}"></div>
+  <div class="f"><label>（まで）</label><input type="date" name="to" value="{{ dto.isoformat() }}"></div>
+  <div class="f"><label>&nbsp;</label><button class="btn">表示</button></div>
+</form>
+<div class="card">
+<h2 class="print-only">返書送付簿　{{ dfrom|d }}〜{{ dto|d }}　{{ hospital_name }}</h2>
+<div class="tbl-wrap"><table>
+  <thead><tr><th>送付日</th><th>方法</th><th>送付先</th><th>段階</th><th>患者</th><th>担当医</th><th>期限</th><th>送付者</th></tr></thead>
+  {% for rl in rows %}
+  <tr><td class="nowrap">{{ rl.sent_date|d }}</td><td>{{ rl.sent_method }}</td>
+  <td>{{ rl.referral.facility.name if rl.referral.facility else '' }} {{ rl.referral.facility_doctor }}</td>
+  <td>{{ rl.stage.name }}</td><td>{{ pdisp(rl.referral.patient) }}</td><td>{{ rl.physician.name if rl.physician else '' }}</td>
+  <td class="nowrap">{{ rl.due_date|d }}{% if rl.due_date and rl.sent_date > rl.due_date %} <span class="badge b-warn">遅延</span>{% endif %}</td><td>{{ rl.sent_by }}</td></tr>
+  {% else %}<tr><td colspan="8" class="muted">期間内の送付はありません</td></tr>{% endfor %}
+</table></div>
+<p class="muted">{{ rows|length }} 件</p>
+</div>
+{% endblock %}

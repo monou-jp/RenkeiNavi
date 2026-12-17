@@ -1,0 +1,54 @@
+{% macro pager(p) %}
+{% if p.pages > 1 %}
+<div class="pager">
+  {% if p.page > 1 %}<a class="btn sm" href="{{ qs_with(page=p.page-1) }}">← 前へ</a>{% endif %}
+  <span>{{ p.page }} / {{ p.pages }} ページ（全{{ p.total }}件）</span>
+  {% if p.page < p.pages %}<a class="btn sm" href="{{ qs_with(page=p.page+1) }}">次へ →</a>{% endif %}
+</div>
+{% else %}
+<div class="pager muted">全{{ p.total }}件</div>
+{% endif %}
+{% endmacro %}
+
+{% macro select(name, options, value='', blank=True, blank_label='（選択）') %}
+<select name="{{ name }}" id="f-{{ name }}">
+  {% if blank %}<option value="">{{ blank_label }}</option>{% endif %}
+  {% for o in options %}
+    {% if o is string %}
+      <option value="{{ o }}" {{ 'selected' if o == value }}>{{ o }}</option>
+    {% else %}
+      <option value="{{ o[0] }}" {{ 'selected' if (o[0]|string) == (value|string) }}>{{ o[1] }}</option>
+    {% endif %}
+  {% endfor %}
+</select>
+{% endmacro %}
+
+{% macro field(label, name, value='', type='text', cls='', req=False, ph='') %}
+<div class="{{ cls }}"><label class="l" for="f-{{ name }}">{{ label }}{% if req %} <span class="badge b-bad">必須</span>{% endif %}</label>
+<input type="{{ type }}" name="{{ name }}" id="f-{{ name }}" value="{{ value if value is not none else '' }}" {{ 'required' if req }} placeholder="{{ ph }}"></div>
+{% endmacro %}
+
+{% macro datefield(label, name, value=None, cls='', req=False) %}
+<div class="{{ cls }}"><label class="l" for="f-{{ name }}">{{ label }}{% if req %} <span class="badge b-bad">必須</span>{% endif %}</label>
+<input type="date" name="{{ name }}" id="f-{{ name }}" value="{{ value.isoformat() if value else '' }}" {{ 'required' if req }}></div>
+{% endmacro %}
+
+{% macro reply_badge(r, today) %}
+  {% if r.status == 'sent' %}<span class="badge b-ok">送付済</span>
+  {% elif r.status == 'not_needed' %}<span class="badge b-gray">不要</span>
+  {% elif r.due_date and r.due_date < today %}<span class="badge b-bad">期限超過{{ (today - r.due_date).days }}日</span>
+  {% elif r.status == 'written' %}<span class="badge b-info">作成済・未送付</span>
+  {% else %}<span class="badge b-warn">未作成</span>{% endif %}
+{% endmacro %}
+
+{% macro ref_status(r) %}
+  {% set cls = {'booked':'b-info','visited':'b-ok','no_show':'b-bad','cancelled':'b-gray'} %}
+  <span class="badge {{ cls.get(r.status, '') }}">{{ r.status_label }}</span>
+{% endmacro %}
+
+{% macro facility_input(fac, name='facility_id', label='連携先') %}
+<div><label class="l">{{ label }}</label>
+<input type="text" name="{{ name }}_label" value="{{ fac.name if fac else '' }}" data-facility-search="f-{{ name }}" placeholder="名称・カナで検索" autocomplete="off">
+<input type="hidden" name="{{ name }}" id="f-{{ name }}" value="{{ fac.id if fac else '' }}">
+</div>
+{% endmacro %}

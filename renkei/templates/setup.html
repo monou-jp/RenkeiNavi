@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% block bare %}
+<div class="login" style="max-width:520px">
+  <h1 style="text-align:center">RenkeiNavi 初期設定</h1>
+  <div class="card">
+    <p class="muted">最初の管理者アカウントと病院名を登録します。あとから「病院設定」で変更できます。</p>
+    {% if error %}<div class="flash err">{{ error }}</div>{% endif %}
+    <form method="post" class="stack">
+      <div class="row"><label class="l">病院名</label><input type="text" name="hospital_name" required></div>
+      <div class="row"><label class="l">部署名</label><input type="text" name="unit_name" value="地域医療連携室"></div>
+      <div class="row"><label class="l">管理者ユーザー名</label><input type="text" name="username" required autocomplete="off"></div>
+      <div class="row"><label class="l">管理者の表示名</label><input type="text" name="display_name" required></div>
+      <div class="row"><label class="l">パスワード（8文字以上・英数字混在）</label><input type="password" name="password" required autocomplete="new-password"></div>
+      <button class="btn primary">設定して開始</button>
+    </form>
+  </div>
+</div>
+{% endblock %}

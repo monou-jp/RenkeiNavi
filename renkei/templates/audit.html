@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+{% from "_macros.html" import pager, select %}
+{% block content %}
+<div class="head"><h1>監査ログ</h1><a class="btn" href="/csv/export/audit?{{ path_qs }}">CSV出力</a></div>
+<form class="toolbar card" method="get">
+  <div class="f"><label>ユーザー</label>{{ select('user', users, q.user, blank_label='すべて') }}</div>
+  <div class="f"><label>操作</label>{{ select('action', actions, q.action, blank_label='すべて') }}</div>
+  <div class="f"><label>対象</label>{{ select('target', targets, q.target, blank_label='すべて') }}</div>
+  <div class="f"><label>内容・ID</label><input type="search" name="kw" value="{{ q.kw }}"></div>
+  <div class="f"><label>から</label><input type="date" name="from" value="{{ q['from'] }}"></div>
+  <div class="f"><label>まで</label><input type="date" name="to" value="{{ q.to }}"></div>
+  <label class="check"><input type="checkbox" name="patient" value="1" {{ 'checked' if q.patient }}>患者情報に関わる操作のみ</label>
+  <div class="f"><label>&nbsp;</label><button class="btn">絞り込み</button></div>
+</form>
+<div class="card tbl-wrap"><table class="resp">
+<thead><tr><th>日時</th><th>ユーザー</th><th>操作</th><th>対象</th><th>内容</th><th>IP</th></tr></thead>
+{% for a in items %}
+<tr><td data-l="日時" class="nowrap">{{ a.ts|dt }}</td><td data-l="ユーザー">{{ a.username }}</td>
+<td data-l="操作"><span class="badge {{ 'b-bad' if a.action in ['delete','login_failed','login_locked','restore'] else ('b-info' if a.action.startswith('view') else '') }}">{{ a.action }}</span>{% if a.patient_related %} <span class="badge b-warn">患者</span>{% endif %}</td>
+<td data-l="対象">{{ a.target }} {{ a.target_id|truncate(30) }}</td><td data-l="内容"><small>{{ a.detail|truncate(140) }}</small></td><td data-l="IP"><small>{{ a.ip }}</small></td></tr>
+{% endfor %}
+</table>{{ pager(p) }}</div>
+<p class="muted" style="font-size:.82rem">ログイン・閲覧（患者情報を含む詳細・一覧）・登録・変更・削除・出力・印刷・バックアップを記録しています。監査ログは画面から削除できません。</p>
+{% endblock %}

@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="no-print actions" style="margin-bottom:12px">
+  <button class="btn primary" data-print>印刷する</button>
+  <a class="btn" href="/replies/print?{{ path_qs }}&log=1" onclick="return confirm('この一覧の返書すべてに「督促一覧印刷」として督促回数を記録しますか？')">督促回数を記録して開き直す</a>
+  <span class="muted">ブラウザの印刷から「PDFに保存」も選べます</span>
+</div>
+{% for name, rows in groups %}
+<div class="{{ 'page-break' if not loop.first }}">
+  <h2 style="margin-top:0">返書作成のお願い　{{ name }} 先生</h2>
+  <p>{{ setting('remind_message') }}<br><small>{{ hospital_name }} {{ unit_name }}（{{ today|d }} 現在／内線 {{ setting('unit_phone') }}）</small></p>
+  <table>
+    <thead><tr><th>期限</th><th>段階</th><th>紹介元</th><th>患者</th><th>受診日</th><th>状況</th></tr></thead>
+    {% for rl in rows %}
+    <tr class="{{ 'row-bad' if rl.due_date and rl.due_date < today and rl.is_open() }}">
+      <td class="nowrap">{{ rl.due_date|d }}{% if rl.due_date and rl.due_date < today and rl.is_open() %}<br><b>超過{{ (today - rl.due_date).days }}日</b>{% endif %}</td>
+      <td>{{ rl.stage.name }}</td>
+      <td>{{ rl.referral.facility.name if rl.referral.facility else '' }}<br><small>{{ rl.referral.facility_doctor }}</small></td>
+      <td>{{ pdisp(rl.referral.patient) }}</td>
+      <td class="nowrap">{{ rl.referral.visit_date|d }}</td>
+      <td>{{ rl.status_label }}</td>
+    </tr>
+    {% endfor %}
+  </table>
+  <p style="margin-top:8mm">作成後は {{ unit_name }} へお知らせください。　確認欄：＿＿＿＿＿＿＿</p>
+</div>
+{% else %}
+<p>対象の返書はありません。</p>
+{% endfor %}
+{% endblock %}

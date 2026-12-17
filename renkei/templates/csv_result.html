@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>取込結果</h1>
+<div class="card">
+  <p>{{ targets[target] }}：{{ result.filename }}</p>
+  <div class="grid g4">
+    <div class="kpi ok"><div class="k">新規登録</div><div class="v">{{ result.created }}</div></div>
+    <div class="kpi"><div class="k">更新</div><div class="v">{{ result.updated }}</div></div>
+    <div class="kpi"><div class="k">重複のため飛ばした</div><div class="v">{{ result.skipped }}</div></div>
+    <div class="kpi {{ 'bad' if result.errors }}"><div class="k">エラーで飛ばした</div><div class="v">{{ result.errors }}</div></div>
+  </div>
+  {% if result.unmatched %}
+  <h3>台帳と一致しなかった連携先名（{{ result.unmatched|length }}件）</h3>
+  <p class="muted">台帳に登録するか、既存の連携先の名称を合わせてから、各紹介の編集画面で紐づけてください。</p>
+  <ul>{% for u in result.unmatched %}<li>{{ u }} <a href="/facilities?q={{ u|urlencode }}&status=all">台帳を検索</a></li>{% endfor %}</ul>
+  {% endif %}
+  <div class="actions"><a class="btn primary" href="/csv">CSV画面へ</a></div>
+</div>
+{% endblock %}

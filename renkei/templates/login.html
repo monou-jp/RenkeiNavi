@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% block bare %}
+<div class="login">
+  <div style="text-align:center;margin-bottom:16px">
+    <div style="font-size:1.6rem;font-weight:700;color:var(--brand)">RenkeiNavi</div>
+    <div class="muted">地域医療連携 紹介・逆紹介・返書管理</div>
+    <div class="muted" style="font-size:.85rem">{{ hospital_name }}</div>
+  </div>
+  {% if demo %}<div class="note" style="margin-bottom:12px">デモサイトです。ユーザー名 <b>renkei</b>（連携室）/ <b>doctor</b>（医師）/ <b>iji</b>（医事課）/ <b>kanri</b>（管理職）/ <b>admin</b>（管理者）、パスワードはすべて <b>demo1234</b> です。</div>{% endif %}
+  <div class="card">
+    {% if error %}<div class="flash err">{{ error }}</div>{% endif %}
+    <form method="post" class="stack">
+      <input type="hidden" name="next" value="{{ next }}">
+      <div class="row"><label class="l">ユーザー名</label><input type="text" name="username" autocomplete="username" autofocus required></div>
+      <div class="row"><label class="l">パスワード</label><input type="password" name="password" autocomplete="current-password" required></div>
+      <button class="btn primary" style="width:100%;justify-content:center">ログイン</button>
+    </form>
+  </div>
+  <p class="muted" style="text-align:center;font-size:.8rem">RenkeiNavi v{{ VERSION }} — 門王 OSS</p>
+</div>
+{% endblock %}

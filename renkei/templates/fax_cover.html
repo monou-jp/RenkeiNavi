@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="no-print actions" style="margin-bottom:10px"><button class="btn primary" data-print>印刷</button></div>
+<div class="sheet fax-cover">
+  <p style="text-align:right">{{ d.date|wareki }}</p>
+  <h1>FAX送付状{% if d.urgent %}　<span style="border:2px solid #000;padding:0 8px">至急</span>{% endif %}</h1>
+  <table style="margin-bottom:8mm">
+    <tr><th style="width:28%">送付先</th><td class="big">{{ d.to_name }}<br>{{ d.to_person }}</td></tr>
+    <tr><th>FAX番号</th><td class="big">{{ f.fax }}</td></tr>
+    <tr><th>送付枚数</th><td>本状を含め　{{ d.pages }}　枚</td></tr>
+    <tr><th>件名</th><td>{{ d.subject }}</td></tr>
+  </table>
+  <table style="margin-bottom:8mm">
+    <tr><th style="width:28%">差出人</th><td>{{ hospital_name }}　{{ unit_name }}<br>担当：{{ d.sender }}<br>
+      〒{{ setting('hospital_postal') }} {{ setting('hospital_address') }}<br>
+      TEL {{ setting('unit_phone') or setting('hospital_phone') }}　FAX {{ setting('unit_fax') or setting('hospital_fax') }}</td></tr>
+  </table>
+  <p style="white-space:pre-wrap">{{ d.body }}</p>
+  {% if d.docs %}<h3>送付書類</h3><ul>{% for x in d.docs %}<li>{{ x }}</li>{% endfor %}</ul>{% endif %}
+  {% if d.confidential %}
+  <div style="border:1px solid #000;padding:3mm;margin-top:10mm;font-size:9pt">
+    本FAXには個人情報が含まれています。万一、誤って送信された場合は、お手数ですが上記差出人までご連絡のうえ、本書を破棄していただきますようお願い申し上げます。
+  </div>{% endif %}
+</div>
+{% endblock %}

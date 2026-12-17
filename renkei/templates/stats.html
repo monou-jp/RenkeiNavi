@@ -1,0 +1,39 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="head"><h1>紹介率・月次集計 <small class="muted" style="font-size:.9rem">{{ fy }}年度</small></h1>
+<div class="actions">
+  <a class="btn" href="/stats?fy={{ fy - 1 }}">← 前年度</a><a class="btn" href="/stats?fy={{ fy + 1 }}">次年度 →</a>
+  {% if cap('stats.input') %}<a class="btn primary" href="/stats/input?fy={{ fy }}">初診患者数など手入力値を入力</a>{% endif %}
+  <a class="btn" href="/reports/annual?fy={{ fy }}">年報を表示</a>
+  {% if cap('csv.export') %}<a class="btn" href="/csv/export/monthly?fy={{ fy }}">CSV出力</a>{% endif %}
+</div></div>
+{% if missing %}<div class="note">手入力値（初診患者数など）が未入力の月があります：{{ missing|join('、') }}。必要な値が未入力の率は「—」で表示します。</div><br>{% endif %}
+<div class="grid g4" style="margin-bottom:16px">
+  {% for r in totals %}
+  <div class="kpi"><div class="k">{{ r.definition.name }}（年度累計）</div><div class="v">{{ r.value if r.value is not none else '—' }}<small> {{ r.definition.unit }}</small></div>
+  <small class="muted">{% if r.version and r.version.is_sample %}<span class="badge b-warn">サンプル定義</span>{% endif %}{{ r.error }}</small></div>
+  {% endfor %}
+  <div class="kpi {{ 'ok' if reply_kpi.rate and reply_kpi.rate >= 90 else 'warn' }}"><div class="k">返書 期限内送付率（期限到来分）</div><div class="v">{{ reply_kpi.rate if reply_kpi.rate is not none else '—' }}<small> %</small></div><small class="muted">期限内{{ reply_kpi.on_time }}／遅延{{ reply_kpi.late }}／未完了{{ reply_kpi.open }}{% if reply_kpi.avg_days %}・受診から送付まで平均{{ reply_kpi.avg_days }}日{% endif %}</small></div>
+</div>
+<div class="grid g2">
+  <div class="card"><h3>率の推移</h3>{{ rate_chart|safe }}</div>
+  <div class="card"><h3>紹介・逆紹介件数</h3>{{ count_chart|safe }}</div>
+</div>
+<div class="card tbl-wrap">
+<h3>月別の変数と率</h3>
+<table>
+  <thead><tr><th>項目</th>{% for row in rows %}<th class="num">{{ row.ym[5:] }}月</th>{% endfor %}<th class="num">累計</th></tr></thead>
+  {% for v in variables %}
+  <tr><td>{{ v.label }} <small class="muted">{{ v.key }}</small>{% if v.kind == 'manual' %} <span class="badge">手入力</span>{% endif %}</td>
+  {% for row in rows %}<td class="num {{ 'muted' if v.kind == 'manual' and v.key not in row.entered }}">{{ row.vars[v.key]|num }}</td>{% endfor %}
+  <td class="num"><b>{{ total_vars[v.key]|num }}</b></td></tr>
+  {% endfor %}
+  {% for d in defs %}
+  <tr style="background:var(--brand-soft)"><td><b>{{ d.name }}</b></td>
+  {% for row in rows %}{% set rr = row.rates|selectattr('definition.id','equalto',d.id)|first %}<td class="num" title="{{ rr.version.numerator if rr.version }} / {{ rr.version.denominator if rr.version }}"><b>{{ rr.value if rr.value is not none else '—' }}</b>{% if rr.error %}<br><small class="muted">{{ rr.error }}</small>{% endif %}</td>{% endfor %}
+  {% set tr = totals|selectattr('definition.id','equalto',d.id)|first %}<td class="num"><b>{{ tr.value if tr.value is not none else '—' }}</b></td></tr>
+  {% endfor %}
+</table>
+<p class="muted" style="font-size:.82rem">率は各月に適用される版の算出式で計算します。件数は全月を合計します。累計率は各月の分子にその月の倍率を掛けた値の合計を、分母の合計で割ります。必要な項目や適用版がない月は、その率の計算から除外します。算出式は「マスタ・集計定義 → 紹介率の算出式」で病院の区分に合わせて編集してください。</p>
+</div>
+{% endblock %}
